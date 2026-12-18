@@ -20,8 +20,11 @@ All direct dependencies use permissive licences (MIT, ISC, BSD-3-Clause, Apache-
 | @fontsource-variable/fraunces | 5.3.1 | SIL OFL 1.1 | Font files bundled locally |
 | @mediapipe/tasks-vision | 1.3.0 | Apache-2.0 | JS + WASM runtime copied to `public/mediapipe/wasm` |
 | Face Landmarker model (`face_landmarker.task`, float16 v1) | — | Apache-2.0 (per the MediaPipe model card) | Downloaded once by `npm run setup:assets` from `storage.googleapis.com/mediapipe-models`, SHA-256 pinned. Not committed. |
+| @huggingface/transformers (Transformers.js) | 4.3.2 | Apache-2.0 | On-device dictation, in a worker |
+| onnxruntime-web | 1.31.0-dev.20260914 (via Transformers.js) | MIT | CPU WASM runtime copied to `public/ort` |
+| Moonshine Tiny speech model (`onnx-community/moonshine-tiny-ONNX`, 8-bit) | rev `a6da124` | MIT (Useful Sensors; ONNX export by onnx-community) | Downloaded once by `npm run setup:assets` from huggingface.co, every file SHA-256 pinned (~31 MB). Not committed. Served by NeuroCV itself; the browser caches it. |
 
-Apache-2.0 components require keeping their licence and NOTICE text when redistributed. `node_modules/@mediapipe/tasks-vision/LICENSE` and `NOTICE` should be included in any packaged distribution (desktop installer, Android app).
+Apache-2.0 components require keeping their licence and NOTICE text when redistributed. `node_modules/@mediapipe/tasks-vision/LICENSE` and `NOTICE`, and `node_modules/@huggingface/transformers/LICENSE`, should be included in any packaged distribution (desktop installer, Android app).
 
 ## Backend runtime (Python)
 

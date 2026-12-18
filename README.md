@@ -20,7 +20,7 @@ cd C:\path\to\NeuroCV
 .\scripts\start.ps1
 ```
 
-`setup.ps1` creates `backend\.venv`, installs dependencies, copies the MediaPipe runtime, downloads the 3.6 MB face model once (checksum-verified), builds the web app and creates `backend\.env` from safe defaults. `start.ps1` runs one local process on <http://127.0.0.1:8000> and opens your browser.
+`setup.ps1` creates `backend\.venv`, installs dependencies, copies the MediaPipe runtime, downloads the 3.6 MB face model and the 31 MB speech model once (checksum-verified), builds the web app and creates `backend\.env` from safe defaults. `start.ps1` runs one local process on <http://127.0.0.1:8000> and opens your browser.
 
 If PowerShell blocks scripts, allow them for this window only:
 
@@ -38,7 +38,7 @@ Other options:
 .\scripts\setup.ps1 -SkipModel
 ```
 
-`-SkipModel` sets up without the face model. The optional camera framing check then stays off; everything else works.
+`-SkipModel` sets up without the face and speech models. The optional camera framing check and on-device dictation then stay off (unless the browser has its own on-device speech); everything else works.
 
 ## Using it
 
@@ -69,7 +69,11 @@ Other options:
 ### Speech
 
 - **Text-to-speech** uses your system voices. In strict local mode it only uses voices the browser reports as on-device.
-- **Dictation** depends on the browser. On-device recognition is used when the browser reports it is available. Otherwise, Chrome and Edge send audio to their vendor's cloud, so dictation stays disabled until you turn off strict local mode and opt in. Typing always works.
+- **Dictation works on-device in any modern browser.** NeuroCV picks the first of these that is available:
+  1. The browser's own on-device recognition (for example Chrome on desktop with its speech pack installed).
+  2. NeuroCV's own speech model, Moonshine Tiny (English), running in a background worker via Transformers.js. The browser downloads it from NeuroCV once (about 45 MB with its runtime), caches it and then works offline. Microphone audio stays in memory, is cut into utterances at pauses, transcribed and discarded. Text appears a moment after each pause rather than word by word.
+  3. The browser's online speech service, only if you turn off strict local mode and turn on **Use my browser's online speech recognition** in Settings → Privacy. That sends your voice to Google, Microsoft or Apple, and is usually more accurate.
+- **Settings → Privacy** shows whether the speech model is downloaded and can remove it from the browser. Typing always works.
 
 ## Optional providers
 
