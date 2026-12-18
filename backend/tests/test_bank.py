@@ -81,6 +81,7 @@ def test_back_to_back_sessions_do_not_repeat_questions() -> None:
 CHECKED = [x.id for x in bank.fundamentals.ALL] + [
     "ml-t-regularization", "ml-t-loss-not-decreasing", "ml-t-rag-hallucination", "ml-t-embeddings",
     "ds-t-outliers", "ds-t-window-functions", "ds-t-simpsons-paradox", "ds-t-sample-size",
+    "pm-t-interview-method", "pm-t-north-star", "pm-t-pricing",
 ]
 
 

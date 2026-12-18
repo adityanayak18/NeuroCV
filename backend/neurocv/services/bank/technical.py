@@ -570,6 +570,45 @@ PRODUCT = [
       "A good PRD explains the problem and goals, target users and use cases, scope and non-goals, success metrics, and open questions, risks and "
       "dependencies, leaving room for engineering on the solution.",
       skip_dims=["tradeoffs"]),
+    q("pm-t-interview-method", "product", T, 1,
+      "How would you plan and run user interviews to understand a problem?",
+      [("Clear goal", "goal|research question|what we want to learn|hypothes"),
+       ("Recruiting the right users", "recruit|target users|segment|right people|participants|screen"),
+       ("Open, non-leading questions", "open-ended|open ended|leading question|past behaviour|past behavior|tell me about the last time"),
+       ("Synthesis", "synthes|pattern|themes|affinity|insight"),
+       ("Bias awareness", "bias|what people say|small sample|confirmation")],
+      ["What do you want to learn, and from whom?", "What makes an interview question leading?"],
+      "Set a clear goal and research question, then recruit target users from the right segment, screening out people who don't fit. "
+      "Ask open-ended questions about past behaviour, such as tell me about the last time you did this, and avoid a leading question or "
+      "pitching the idea. Take notes, then synthesize across interviews to find patterns and themes with affinity mapping. Watch for bias: "
+      "what people say differs from what they do, the sample is small, and confirmation bias is easy.",
+      probes=[("Open, non-leading questions", "Rewrite 'Would you use a feature that saves you time?' so it isn't leading.")]),
+    q("pm-t-north-star", "product", T, 2,
+      "What is a north star metric? Propose one for a food delivery app and explain your choice.",
+      [("Definition", "north star|single metric|one metric|core value|value to users"),
+       ("Leads to revenue", "revenue|business|long-term|growth|retention"),
+       ("Concrete proposal", "orders|deliveries|on time|weekly|per user"),
+       ("Input metrics", "input metric|driver|delivery time|restaurant|selection|conversion"),
+       ("Guardrails", "guardrail|counter metric|quality|cancellation|complaint|cost")],
+      ["What single number best shows that customers get value?", "What could go wrong if you push only that number?"],
+      "A north star metric is a single metric that captures the core value users get and leads to long-term revenue and growth. For food "
+      "delivery, a good choice is weekly orders delivered on time per active user: it combines retention, usage and reliability. Teams move it "
+      "through input metrics such as delivery time, restaurant selection and checkout conversion. Add guardrail metrics, like cancellation "
+      "rate, complaints and cost per delivery, so the team doesn't chase volume at the expense of quality.",
+      probes=[("Guardrails", "What would you watch to make sure the team isn't gaming the metric?")]),
+    q("pm-t-pricing", "product", T, 3,
+      "How would you decide the price of a new premium feature?",
+      [("Value to customers", "value|willingness to pay|wtp|problem it solves|benefit"),
+       ("Segments", "segment|tier|persona|power users|small business"),
+       ("Market and competitors", "competitor|market|alternative|benchmark"),
+       ("Testing prices", "test|experiment|van westendorp|survey|pilot|a/b"),
+       ("Cost and cannibalisation", "cost|margin|cannibali|existing plan|churn")],
+      ["Start from the customer, not the cost.", "How could you learn what people will pay before launch?"],
+      "Start from value: what problem it solves and the willingness to pay of each segment, such as power users or small business teams. "
+      "Look at competitors and the alternatives customers use today as a benchmark. Test prices with interviews, a Van Westendorp survey, a "
+      "pilot or a careful experiment. Check cost and margin, and whether it causes cannibalisation of an existing plan or churn among current "
+      "users. Then pick a price and tier structure and review it after launch.",
+      probes=[("Cost and cannibalisation", "What if the premium feature makes current customers feel they lost something?")]),
 ]
 
 HR = [
