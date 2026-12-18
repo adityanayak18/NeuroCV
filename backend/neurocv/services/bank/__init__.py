@@ -6,7 +6,7 @@ import hashlib
 import re
 from typing import Literal
 
-from neurocv.services.bank import behavioral, design, technical
+from neurocv.services.bank import behavioral, design, fundamentals, technical
 from neurocv.services.bank.schema import BANK_VERSION, Mode, Question, q
 
 RoleKey = Literal["software_engineering", "ai_ml", "data_science", "product", "behavioral_hr", "custom"]
@@ -31,7 +31,7 @@ ROLE_POOLS: dict[str, dict[str, list[str]]] = {
 }
 
 ALL_QUESTIONS: dict[str, Question] = {}
-for _q in technical.ALL + design.ALL + behavioral.ALL:
+for _q in technical.ALL + fundamentals.ALL + design.ALL + behavioral.ALL:
     if _q.id in ALL_QUESTIONS:
         raise RuntimeError(f"duplicate question id {_q.id}")
     ALL_QUESTIONS[_q.id] = _q

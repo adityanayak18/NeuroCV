@@ -75,3 +75,20 @@ def test_back_to_back_sessions_do_not_repeat_questions() -> None:
         history.append(ids)
     firsts = [h[0] for h in history]
     assert max(firsts.count(q) for q in firsts) <= 3
+
+
+@pytest.mark.parametrize("qid", [x.id for x in bank.fundamentals.ALL])
+def test_fundamentals_reference_answers_hit_every_concept(qid: str) -> None:
+    # The keywords must recognise the question's own model answer, or real answers would be under-credited.
+    from neurocv.services.scoring import evaluate
+    qq = bank.ALL_QUESTIONS[qid]
+    ev = evaluate(qq, qq.outline)
+    assert set(ev.concepts_hit) == {c.label for c in qq.concepts}, ev.concepts_missing
+    assert ev.status == "assessed" and not ev.misconceptions
+
+
+@pytest.mark.parametrize("qid", [x.id for x in bank.fundamentals.ALL])
+def test_fundamentals_vague_answers_stay_low(qid: str) -> None:
+    from neurocv.services.scoring import evaluate
+    ev = evaluate(bank.ALL_QUESTIONS[qid], "I have used this in a project and it worked well for our team. It is important to know.")
+    assert len(ev.concepts_hit) <= 1 and ev.score < 30
