@@ -1,0 +1,167 @@
+# NeuroCV
+
+Local-first AI mock interviews and career coaching. Practise realistic interviews for software, AI/ML, data, product, HR or your own role. Get a transparent, evidence-based review and turn it into a next practice step. Everything runs on your computer and costs nothing.
+
+- **Private by default.** Answers, reports and history live in a SQLite file under `%LOCALAPPDATA%\NeuroCV`. The browser may only talk to the local server (enforced with a Content-Security-Policy and a same-origin guard). Raw audio, camera frames and face landmarks are never stored or sent.
+- **Works offline** after the one-time setup. Fonts, icons, the 3D scene, MediaPipe WASM and the face model are all bundled locally.
+- **Honest scoring.** Every 0–100 number is a *practice estimate* from a published rubric (0–4 per dimension, fixed weights) with a quoted excerpt from your own answer as evidence. Camera and microphone never affect scores, and nothing infers emotion, confidence or personality.
+- **Optional models.** Feedback works fully without any model. You can add a local model (Ollama) or your own Gemini API key; cloud use needs explicit consent, has per-category controls, redacts personal details, and has a request budget of zero by default.
+
+## Quick start (Windows, PowerShell)
+
+Prerequisites: **Python 3.11–3.13** (3.12 recommended) and **Node.js 20+** (LTS). Both are free; no account, card or cloud service is needed.
+
+```powershell
+cd C:\path\to\NeuroCV
+.\scripts\setup.ps1
+```
+
+```powershell
+.\scripts\start.ps1
+```
+
+`setup.ps1` creates `backend\.venv`, installs dependencies, copies the MediaPipe runtime, downloads the 3.6 MB face model once (checksum-verified), builds the web app and creates `backend\.env` from safe defaults. `start.ps1` runs one local process on <http://127.0.0.1:8000> and opens your browser.
+
+If PowerShell blocks scripts, allow them for this window only:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+```
+
+Other options:
+
+```powershell
+.\scripts\start.ps1 -Port 8010 -NoBrowser
+```
+
+```powershell
+.\scripts\setup.ps1 -SkipModel
+```
+
+`-SkipModel` sets up without the face model. The optional camera framing check then stays off; everything else works.
+
+## Using it
+
+1. **Home → Start interview** runs a 3-question Junior Software Engineering session in guided mode. You can also open **Practice** to choose:
+   - role, seniority, difficulty and mode (technical / behavioral STAR / design / mixed);
+   - length (3, 5 or 8 questions);
+   - guided vs realistic simulation;
+   - adaptive follow-ups (at most 1 per question and 2 per session).
+2. **Optional resume / job description.** Upload a PDF or paste text, then review and edit the extracted skills, projects and requirements and confirm them. Only confirmed facts personalise questions, and nothing is invented about you.
+3. **Interview room.**
+   - Type or dictate answers. Drafts autosave and survive refreshes and crashes.
+   - Use hints (guided mode), pause, or end early.
+   - The interviewer is a 3D presence with a 2D fallback, a reduced-motion mode and a battery saver.
+4. **Review.**
+   - Overall estimate, the single highest-priority next action, strengths, prioritised improvements linked to evidence, and a skill radar.
+   - A timeline, plus per-question grades with reasons, a quoted excerpt, a fix and an improved example.
+   - Presence observations are shown separately and never feed the score.
+   - Export to Markdown, JSON or Print / Save as PDF.
+5. **Coach.** Explain a score, STAR-rewrite or restructure an answer, get micro-drills or a 5-day study plan. Each reply cites the saved sessions it used.
+6. **History and Compare.** Search and filter, track progress, compare two sessions (with warnings when rubric versions or modes differ), and delete.
+7. **Settings.**
+   - Theme, contrast, motion and visual quality.
+   - Strict local mode (on by default) and consents.
+   - Profiles for a shared computer.
+   - Delete all data.
+   - Diagnostics: measured FPS, renderer, schema version, and blocked off-device requests.
+
+### Speech
+
+- **Text-to-speech** uses your system voices. In strict local mode it only uses voices the browser reports as on-device.
+- **Dictation** depends on the browser. On-device recognition is used when the browser reports it is available. Otherwise, Chrome and Edge send audio to their vendor's cloud, so dictation stays disabled until you turn off strict local mode and opt in. Typing always works.
+
+## Optional providers
+
+Edit `backend\.env` (copied from `backend\.env.example`) and restart.
+
+**Ollama (local model, free).** Install Ollama yourself and pull a small model (for example `ollama pull llama3.2:3b`). Then set:
+
+```
+NEUROCV_OLLAMA_ENABLED=true
+NEUROCV_OLLAMA_MODEL=llama3.2:3b
+```
+
+Choose **Local model** in Settings. The URL must be a loopback address.
+
+**Gemini (your own key, free tier).**
+
+1. Create a key in Google AI Studio and check the current model names and free-tier limits there.
+2. Set `NEUROCV_GEMINI_API_KEY` and `NEUROCV_GEMINI_PRIMARY_MODEL`.
+3. Set non-zero `NEUROCV_CLOUD_DAILY_REQUEST_BUDGET` and `NEUROCV_CLOUD_PER_MINUTE_BUDGET` below the provider's limits. They default to 0, which means no requests at all.
+4. Grant consent in Settings.
+
+The key stays on the server and is never logged or sent to the browser. Before sending real answers, check whether free-tier inputs may be used by Google to improve its products.
+
+Optional models only refine coaching text. Every output is validated: quotes must exist in your answer, and numbers not in your data are rejected. Anything invalid falls back to local feedback.
+
+## Development
+
+```powershell
+.\scripts\dev.ps1
+```
+
+This starts the API with auto-reload on :8000 and Vite with hot reload on <http://127.0.0.1:5173>.
+
+Run every check — pytest, ruff, ESLint, Vitest, type-check + build, Playwright:
+
+```powershell
+.\scripts\check.ps1
+```
+
+Run individual checks:
+
+```powershell
+cd backend; .\.venv\Scripts\python.exe -m pytest -q
+```
+
+```powershell
+cd frontend; npm test; npm run lint; npm run build; npx playwright test
+```
+
+Playwright uses your installed **Microsoft Edge** (`channel: msedge`), so no browser download is needed. It starts its own backend on port 8765 with a throwaway data folder (`frontend\.e2e-data`).
+
+### Layout
+
+```
+backend/   FastAPI app (python -m neurocv)
+  neurocv/core       settings, errors, capability policy (tiers)
+  neurocv/db         SQLAlchemy models, versioned SQL migrations, repository
+  neurocv/services   question bank (108 original questions), scoring, interview engine, reports,
+                     resume/JD parser, coach, LLM router (budgets, retries, breaker, cache), providers
+  neurocv/api        /api/v1 routes and schemas
+  tests/             pytest suite
+frontend/  React 19 + TypeScript (strict) + Vite + Tailwind 4 + Motion + three.js / R3F
+  src/features       home, setup, interview, review, history/compare, coach, settings
+  src/studio         3D/2D interviewer presence (sceneBus keeps per-frame data out of React)
+  src/adapters       speech, microphone level, on-device face analysis (MediaPipe in a worker)
+  e2e/               Playwright journeys
+scripts/   setup.ps1, start.ps1, dev.ps1, check.ps1
+docs/      LICENSES.md (third-party licence inventory)
+```
+
+The API surface is `/api/v1`. The machine-readable spec is at `/api/v1/openapi.json`. There is no interactive docs page, because FastAPI's default loads assets from a CDN.
+
+## Data and privacy details
+
+| What | Where | Notes |
+|---|---|---|
+| Sessions, answers, reports, coach threads, confirmed resume facts | `%LOCALAPPDATA%\NeuroCV\neurocv.db` | Deleted per session, or all at once from Settings |
+| Drafts (backup), preferences | Browser local storage | Drafts are cleared on submit and on "Delete all my data" |
+| Presence summaries | Database, only with consent | Per-question ratios only (face in frame, centred, lighting) |
+| Uploaded PDFs | Not stored | Parsed in memory; size, page and time limits apply |
+| Raw audio, video frames, landmarks | Never stored or sent | |
+
+The server binds to `127.0.0.1`, checks Host and Origin headers, validates all input, and sets `connect-src 'self'` so the browser can't contact other hosts. Documents, transcripts and model output are treated as untrusted data.
+
+## Troubleshooting
+
+- **"The local NeuroCV service isn't reachable."** Start it with `.\scripts\start.ps1`. Your typed text is kept.
+- **`npm ci` fails with EPERM / EBUSY inside OneDrive.** OneDrive can lock files in `node_modules`. Pause OneDrive syncing during setup, or move the project outside OneDrive.
+- **Port 8000 is in use.** Run `.\scripts\start.ps1 -Port 8010`.
+- **Camera check says the model is missing.** Run `cd frontend; npm run setup:assets` (needs internet once).
+- **3D interviewer is slow.** Choose **Low** or **2D only** in Settings → Appearance, or turn on Battery saver. Auto quality also steps down when the measured FPS drops.
+
+## Status
+
+See [PROJECT_STATUS.md](PROJECT_STATUS.md) for what's done, verification results and known gaps, and [ANDROID_ROADMAP.md](ANDROID_ROADMAP.md) for the mobile plan.

@@ -1,0 +1,21 @@
+[project]
+name = "neurocv-backend"
+version = "0.1.0"
+description = "NeuroCV local-first interview practice API"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 130
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "ASYNC"]
+# ASYNC109: providers take an explicit per-call timeout by design.
+# ASYNC240: static-file existence checks are trivial local stat calls.
+ignore = ["B008", "E501", "ASYNC109", "ASYNC240"]

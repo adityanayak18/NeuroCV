@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="description" content="NeuroCV — local-first AI mock interviews and career coaching." />
+    <meta name="theme-color" content="#0b0f14" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <title>NeuroCV</title>
+    <script>
+      // Apply persisted theme before first paint to avoid a flash.
+      try {
+        var p = JSON.parse(localStorage.getItem('neurocv.prefs') || '{}')
+        if (p.theme === 'light' || p.theme === 'dark') document.documentElement.dataset.theme = p.theme
+        if (p.contrast === 'high') document.documentElement.dataset.contrast = 'high'
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>NeuroCV needs JavaScript enabled.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

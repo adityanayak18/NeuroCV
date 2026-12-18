@@ -1,0 +1,12 @@
+# Runtime dependencies (direct). Exact resolved versions: requirements.lock
+fastapi>=0.165,<1
+uvicorn[standard]>=0.55,<1
+pydantic>=2.14,<3
+pydantic-settings>=2.16,<3
+SQLAlchemy[asyncio]>=2.1,<2.2
+aiosqlite>=0.22,<1
+pypdf>=7.3,<8
+python-multipart>=0.0.34
+httpx>=0.29,<1
+# Optional cloud provider SDK; only used if you add your own key to backend/.env.
+google-genai>=3.7,<4

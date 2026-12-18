@@ -1,0 +1,140 @@
+/**
+ * Speech adapters behind a small interface so a native mobile client can swap them.
+ *
+ * Locality rules:
+ * - Synthesis uses only voices that report `localService === true` in strict local mode.
+ * - Recognition in Chromium-based browsers normally streams audio to a cloud service.
+ *   It is treated as OFF-DEVICE unless the browser confirms on-device processing
+ *   (`SpeechRecognition.available({ processLocally: true })`). Off-device recognition
+ *   needs a separate explicit opt-in and is blocked in strict local mode.
+ */
+
+import { pulseSpeech } from '../studio/sceneBus'
+
+type SRConstructor = (new () => SpeechRecognitionLike) & {
+  available?: (o: { langs: string[]; processLocally: boolean }) => Promise<string>
+}
+
+export interface SpeechRecognitionLike extends EventTarget {
+  lang: string
+  continuous: boolean
+  interimResults: boolean
+  processLocally?: boolean
+  start(): void
+  stop(): void
+  abort(): void
+  onresult: ((e: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null
+  onerror: ((e: { error: string }) => void) | null
+  onend: (() => void) | null
+  onspeechstart: (() => void) | null
+  onspeechend: (() => void) | null
+}
+
+function SR(): SRConstructor | null {
+  const w = window as unknown as { SpeechRecognition?: SRConstructor; webkitSpeechRecognition?: SRConstructor }
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null
+}
+
+export type RecognitionLocality = 'on-device' | 'on-device-downloadable' | 'cloud' | 'unsupported'
+
+export async function recognitionLocality(lang = 'en-US'): Promise<RecognitionLocality> {
+  const C = SR()
+  if (!C) return 'unsupported'
+  if (typeof C.available === 'function') {
+    try {
+      const r = await C.available({ langs: [lang], processLocally: true })
+      if (r === 'available') return 'on-device'
+      if (r === 'downloadable' || r === 'downloading') return 'on-device-downloadable'
+    } catch {
+      /* fall through */
+    }
+  }
+  return 'cloud'
+}
+
+export function localVoices(): SpeechSynthesisVoice[] {
+  if (!('speechSynthesis' in window)) return []
+  return speechSynthesis.getVoices().filter((v) => v.localService && v.lang.toLowerCase().startsWith('en'))
+}
+
+export function synthesisSupported(): boolean {
+  return 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined'
+}
+
+/** Speak text with a local voice. Resolves when finished or cancelled. */
+export function speak(text: string, opts: { strictLocal: boolean; onStart?: () => void } = { strictLocal: true }): Promise<'done' | 'unavailable' | 'cancelled'> {
+  return new Promise((resolve) => {
+    if (!synthesisSupported()) return resolve('unavailable')
+    const voices = opts.strictLocal ? localVoices() : speechSynthesis.getVoices().filter((v) => v.lang.startsWith('en'))
+    if (!voices.length) return resolve('unavailable')
+    speechSynthesis.cancel()
+    const u = new SpeechSynthesisUtterance(text)
+    u.voice = voices.find((v) => v.default) ?? voices[0]!
+    u.rate = 1
+    u.onstart = () => opts.onStart?.()
+    u.onboundary = () => pulseSpeech() // real synthesis events, not an invented waveform
+    u.onend = () => resolve('done')
+    u.onerror = (e) => resolve(e.error === 'interrupted' || e.error === 'canceled' ? 'cancelled' : 'unavailable')
+    speechSynthesis.speak(u)
+  })
+}
+
+export function stopSpeaking(): void {
+  if (synthesisSupported()) speechSynthesis.cancel()
+}
+
+export function isSpeaking(): boolean {
+  return synthesisSupported() && speechSynthesis.speaking
+}
+
+export interface DictationHandle {
+  stop: () => void
+  abort: () => void
+}
+
+export interface DictationEvents {
+  onText: (finalText: string, interim: string) => void
+  onState: (s: 'listening' | 'stopped' | 'error', detail?: string) => void
+  onTiming: (speechMs: number) => void
+}
+
+/** Start dictation. Caller must have verified locality / consent. Never starts while synthesis speaks. */
+export function startDictation(locality: RecognitionLocality, ev: DictationEvents, lang = 'en-US'): DictationHandle | null {
+  const C = SR()
+  if (!C || locality === 'unsupported') return null
+  stopSpeaking() // never transcribe the interviewer's own voice
+  const rec = new C()
+  rec.lang = lang
+  rec.continuous = true
+  rec.interimResults = true
+  if (locality === 'on-device') rec.processLocally = true
+  let speechStart = 0
+  let total = 0
+  rec.onspeechstart = () => { speechStart = performance.now() }
+  rec.onspeechend = () => {
+    if (speechStart) { total += performance.now() - speechStart; speechStart = 0; ev.onTiming(total) }
+  }
+  rec.onresult = (e) => {
+    let fin = ''
+    let interim = ''
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const r = e.results[i]!
+      if (r.isFinal) fin += r[0]!.transcript
+      else interim += r[0]!.transcript
+    }
+    ev.onText(fin, interim)
+  }
+  rec.onerror = (e) => ev.onState('error', e.error)
+  rec.onend = () => {
+    if (speechStart) { total += performance.now() - speechStart; speechStart = 0; ev.onTiming(total) }
+    ev.onState('stopped')
+  }
+  try {
+    rec.start()
+    ev.onState('listening')
+  } catch (e) {
+    ev.onState('error', String(e))
+    return null
+  }
+  return { stop: () => rec.stop(), abort: () => rec.abort() }
+}

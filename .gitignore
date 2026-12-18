@@ -1,0 +1,32 @@
+# Secrets and local data — never commit
+.env
+*.env
+!.env.example
+*.db
+*.db-wal
+*.db-shm
+
+# Python
+backend/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Node / build output
+frontend/node_modules/
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
+frontend/.e2e-data/
+
+# Downloaded / copied runtime assets (recreate with: npm run setup:assets)
+frontend/public/mediapipe/
+frontend/public/models/
+
+# OS / editor
+desktop.ini
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/

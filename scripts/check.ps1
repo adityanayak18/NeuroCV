@@ -1,0 +1,24 @@
+<#
+.SYNOPSIS
+  Runs every automated check: backend tests + lint, frontend types + lint + unit tests + build,
+  and the Playwright end-to-end journey (uses installed Microsoft Edge; no browser download).
+#>
+[CmdletBinding()]
+param([switch]$SkipE2E)
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+$venvPy = Join-Path $root 'backend\.venv\Scripts\python.exe'
+$failed = @()
+function Run($name, $dir, [scriptblock]$cmd) {
+  Write-Host "`n==> $name" -ForegroundColor Cyan
+  Push-Location $dir
+  try { & $cmd; if ($LASTEXITCODE -ne 0) { $script:failed += $name } } finally { Pop-Location }
+}
+Run 'Backend tests (pytest)' (Join-Path $root 'backend') { & $venvPy -m pytest -q }
+Run 'Backend lint (ruff)' (Join-Path $root 'backend') { & $venvPy -m ruff check . }
+Run 'Frontend lint (eslint)' (Join-Path $root 'frontend') { npx eslint . }
+Run 'Frontend unit tests (vitest)' (Join-Path $root 'frontend') { npx vitest run }
+Run 'Frontend type-check + build' (Join-Path $root 'frontend') { npm run build }
+if (-not $SkipE2E) { Run 'End-to-end journey (Playwright, Edge)' (Join-Path $root 'frontend') { npx playwright test } }
+if ($failed.Count) { Write-Host "`nFAILED: $($failed -join ', ')" -ForegroundColor Red; exit 1 }
+Write-Host "`nAll checks passed." -ForegroundColor Green

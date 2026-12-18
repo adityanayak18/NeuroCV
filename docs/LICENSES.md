@@ -1,0 +1,68 @@
+# Third-party licence inventory
+
+Generated from installed package metadata on 2026-12-11 (`frontend/node_modules/*/package.json`, Python `importlib.metadata`).
+Re-check before any commercial release: transitive dependencies are not listed here, and licences can change between versions.
+
+All direct dependencies use permissive licences (MIT, ISC, BSD-3-Clause, Apache-2.0, SIL OFL 1.1). None are copyleft.
+
+## Shipped in the web app (bundled into `frontend/dist`)
+
+| Package | Version | Licence | Notes |
+|---|---|---|---|
+| react, react-dom | 19.3.1 | MIT | |
+| react-router-dom | 7.18.7 | MIT | |
+| motion | 15.0.1 | MIT | UI animation |
+| three | 0.187.0 | MIT | 3D interviewer presence |
+| @react-three/fiber | 9.8.2 | MIT | |
+| @react-three/drei | 10.7.9 | MIT | `PerformanceMonitor` only |
+| lucide-react | 1.88.0 | ISC | Icons (tree-shaken) |
+| @fontsource-variable/inter | 5.3.1 | SIL OFL 1.1 | Font files bundled locally |
+| @fontsource-variable/fraunces | 5.3.1 | SIL OFL 1.1 | Font files bundled locally |
+| @mediapipe/tasks-vision | 1.3.0 | Apache-2.0 | JS + WASM runtime copied to `public/mediapipe/wasm` |
+| Face Landmarker model (`face_landmarker.task`, float16 v1) | — | Apache-2.0 (per the MediaPipe model card) | Downloaded once by `npm run setup:assets` from `storage.googleapis.com/mediapipe-models`, SHA-256 pinned. Not committed. |
+
+Apache-2.0 components require keeping their licence and NOTICE text when redistributed. `node_modules/@mediapipe/tasks-vision/LICENSE` and `NOTICE` should be included in any packaged distribution (desktop installer, Android app).
+
+## Backend runtime (Python)
+
+| Package | Version | Licence |
+|---|---|---|
+| fastapi | 0.165.2 | MIT |
+| starlette | 1.10.0 | BSD-3-Clause |
+| uvicorn | 0.55.0 | BSD-3-Clause |
+| pydantic / pydantic-settings | 2.14.4 / 2.16.4 | MIT |
+| SQLAlchemy | 2.1.10 | MIT |
+| aiosqlite | 0.22.1 | MIT |
+| pypdf | 7.3.0 | BSD-3-Clause |
+| python-multipart | 0.0.34 | Apache-2.0 |
+| httpx | 0.29.0 | BSD-3-Clause |
+| google-genai (optional, only used with your own key) | 3.7.0 | Apache-2.0 |
+
+Full pinned set: `backend/requirements.lock`.
+
+## Development and test only (not shipped)
+
+| Package | Version | Licence |
+|---|---|---|
+| vite | 8.4.1 | MIT |
+| @vitejs/plugin-react | 6.3.1 | MIT |
+| tailwindcss, @tailwindcss/vite | 4.3.5 | MIT |
+| typescript | 6.0.3 | Apache-2.0 |
+| eslint, @eslint/js, typescript-eslint, eslint-plugin-react-hooks, globals | various | MIT |
+| vitest | 5.1.2 | MIT |
+| jsdom | 29.1.1 | MIT |
+| @testing-library/react, jest-dom, user-event | various | MIT |
+| @playwright/test | 1.65.2 | Apache-2.0 |
+| @types/* | various | MIT |
+| pytest, pytest-asyncio | 9.2.0, 1.5.0 | MIT, Apache-2.0 |
+| ruff | 0.17.6 | MIT |
+
+## External services (optional, off by default)
+
+- **Google Gemini API.** Used only when you add your own API key to `backend/.env`, set a non-zero local budget, and grant consent in Settings. Google's API terms apply to that use. Check whether free-tier inputs may be used to improve Google's products before sending real interview answers.
+- **Ollama.** Optional local model runtime (MIT), installed separately by you. Each model has its own licence; check it before commercial use.
+- **Browser speech services.** Some browsers' `SpeechRecognition` sends audio to the browser vendor. NeuroCV blocks it unless you leave strict local mode and opt in.
+
+## Original content
+
+The question bank (108 questions), rubric text, hints, reference outlines, UI copy, icon and 3D presence design are original to this project.

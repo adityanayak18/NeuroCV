@@ -1,0 +1,241 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/fraunces';
+
+/* ---------------------------------------------------------------- tokens */
+:root {
+  color-scheme: light;
+  --bg: #f6f4ef;
+  --surface: #ffffff;
+  --surface-2: #efece5;
+  --line: #dcd7cc;
+  --text: #15191e;
+  --muted: #545d68;
+  --accent: #0d766c;
+  --accent-strong: #095e56;
+  --accent-soft: #d7efeb;
+  --on-accent: #ffffff;
+  --violet: #5b4fd1;
+  --violet-soft: #e7e4fb;
+  --danger: #b42318;
+  --danger-soft: #fde8e6;
+  --warn: #8a5a00;
+  --warn-soft: #fdf1d6;
+  --ok: #1d7a3e;
+  --focus: #5b4fd1;
+  --shadow: 0 1px 2px rgb(20 24 30 / 0.06), 0 8px 24px -12px rgb(20 24 30 / 0.12);
+}
+
+:root[data-theme='dark'],
+.studio {
+  color-scheme: dark;
+  --bg: #0b0f14;
+  --surface: #121921;
+  --surface-2: #19222c;
+  --line: #26313d;
+  --text: #ece9e2;
+  --muted: #a3acb6;
+  --accent: #4fc9b9;
+  --accent-strong: #7ddccf;
+  --accent-soft: #143a37;
+  --on-accent: #06201d;
+  --violet: #a197ff;
+  --violet-soft: #241f46;
+  --danger: #ff8a80;
+  --danger-soft: #3a1714;
+  --warn: #f2c063;
+  --warn-soft: #3a2c10;
+  --ok: #6fd391;
+  --focus: #b3abff;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -16px rgb(0 0 0 / 0.6);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #0b0f14;
+    --surface: #121921;
+    --surface-2: #19222c;
+    --line: #26313d;
+    --text: #ece9e2;
+    --muted: #a3acb6;
+    --accent: #4fc9b9;
+    --accent-strong: #7ddccf;
+    --accent-soft: #143a37;
+    --on-accent: #06201d;
+    --violet: #a197ff;
+    --violet-soft: #241f46;
+    --danger: #ff8a80;
+    --danger-soft: #3a1714;
+    --warn: #f2c063;
+    --warn-soft: #3a2c10;
+    --ok: #6fd391;
+    --focus: #b3abff;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -16px rgb(0 0 0 / 0.6);
+  }
+}
+
+:root[data-contrast='high'] {
+  --muted: var(--text);
+  --line: var(--text);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-violet: var(--violet);
+  --color-violet-soft: var(--violet-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-ok: var(--ok);
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+  --font-display: 'Fraunces Variable', ui-serif, Georgia, serif;
+  --shadow-soft: var(--shadow);
+}
+
+/* ---------------------------------------------------------------- base */
+html,
+body,
+#root {
+  min-height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-feature-settings: 'cv11', 'ss01';
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+::selection {
+  background: var(--accent-soft);
+}
+.prose-read {
+  max-width: 68ch;
+  line-height: 1.65;
+}
+.safe-bottom {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+.safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+.sr-only-focusable:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+/* Studio glow behind the interviewer — subtle violet lighting. */
+.studio-glow {
+  background:
+    radial-gradient(60% 55% at 50% 45%, color-mix(in oklab, var(--violet) 22%, transparent) 0%, transparent 70%),
+    radial-gradient(40% 35% at 50% 60%, color-mix(in oklab, var(--accent) 10%, transparent) 0%, transparent 70%);
+}
+
+/* 2D presence fallback */
+.orb {
+  --level: 0;
+  --pulse: 0;
+  position: relative;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 42% 38%, #f5f3ff 0%, var(--accent-strong) 18%, #1d6d66 45%, #241f46 75%, transparent 76%);
+  box-shadow:
+    0 0 60px -10px color-mix(in oklab, var(--violet) 60%, transparent),
+    inset 0 0 40px rgb(255 255 255 / 0.08);
+  transform: scale(calc(1 + var(--level) * 0.08 + var(--pulse) * 0.05));
+  transition: transform 120ms linear, filter 600ms ease;
+}
+.orb[data-state='idle'] {
+  animation: breathe 6s ease-in-out infinite;
+}
+.orb[data-state='thinking'] {
+  animation: think 3.2s linear infinite;
+}
+.orb[data-state='feedback'] {
+  filter: brightness(1.15) saturate(1.1);
+}
+.orb[data-state='paused'] {
+  animation: none;
+  filter: saturate(0.4) brightness(0.8);
+}
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.035);
+  }
+}
+@keyframes think {
+  to {
+    filter: hue-rotate(25deg);
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+:root[data-motion='reduced'] *,
+:root[data-motion='reduced'] *::before,
+:root[data-motion='reduced'] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+
+/* ---------------------------------------------------------------- print */
+@media print {
+  :root {
+    --bg: #fff;
+    --surface: #fff;
+    --text: #000;
+    --muted: #333;
+    --line: #bbb;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-block {
+    break-inside: avoid;
+  }
+  body {
+    font-size: 11pt;
+  }
+  details > :not(summary) {
+    display: block !important;
+  }
+}
+
+/* Grid items default to min-width:auto, so a wide chart or long <select> option could push a single-column
+   mobile layout past the viewport. Let every grid cell shrink to its track instead. */
+@layer base {
+  .grid > * { min-width: 0; }
+}
