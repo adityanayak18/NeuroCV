@@ -718,6 +718,45 @@ HR = [
       "Evaluate reaction and learning, then behaviour change on the job and business results, using baselines or comparison groups to attribute impact "
       "and weighing results against cost.",
       probes=[("Baseline and comparison", "How would you separate training impact from other changes that happened at the same time?")]),
+    q("hr-t-employer-brand", "hr", T, 2,
+      "How would you improve a company's employer brand to attract better candidates?",
+      [("Employee value proposition", "employee value proposition|evp|why work here|value proposition"),
+       ("Authentic employee stories", "employee stories|employees share|testimonial|authentic|real employees"),
+       ("Candidate experience", "candidate experience|feedback to candidates|fast process|respond|communication"),
+       ("Channels", "linkedin|careers page|campus|social media|glassdoor|referral"),
+       ("Measuring impact", "measure|application rate|offer acceptance|quality of hire|survey|metric")],
+      ["What should candidates believe about working here?", "How would you know it worked?"],
+      "Define a clear employee value proposition (why work here) based on what current staff actually value. Share authentic employee stories "
+      "rather than slogans, on the careers page, LinkedIn, campus events and through referrals, and respond to Glassdoor reviews. Fix candidate "
+      "experience: a fast process, clear communication and feedback to candidates. Measure impact through application rate, offer acceptance, "
+      "quality of hire and candidate surveys.",
+      probes=[("Candidate experience", "Why can a rejected candidate's experience matter for your brand?")]),
+    q("hr-t-complaint-investigation", "hr", T, 3,
+      "An employee reports harassment by their manager. How would you handle the investigation?",
+      [("Take it seriously and protect", "take it seriously|safety|protect|interim|separate|no retaliation|retaliation"),
+       ("Confidentiality", "confidential|need to know|privacy"),
+       ("Impartial process", "impartial|neutral|independent|unbiased|both sides|external investigator"),
+       ("Evidence and documentation", "evidence|witness|document|record|interview"),
+       ("Outcome and policy", "outcome|action|policy|law|legal|follow up|follow-up")],
+      ["What must happen in the first 24 hours?", "How do you keep the process fair to both people?"],
+      "Take it seriously from the first conversation, thank the employee and protect them: interim measures such as changing reporting lines, "
+      "and a clear rule of no retaliation. Keep it confidential on a need to know basis. Run an impartial process, using an independent or "
+      "external investigator because a manager is involved, and hear both sides. Interview witnesses, collect evidence and document everything. "
+      "Decide the outcome based on findings and policy, follow the law and legal advice, communicate the action taken, and follow up later.",
+      probes=[("Impartial process", "When would you bring in an external investigator instead of handling it internally?")]),
+    q("hr-t-layoffs", "hr", T, 3,
+      "Leadership has decided on layoffs. How would you plan and communicate them?",
+      [("Fair selection criteria", "criteria|objective|fair|consistent|bias|role-based"),
+       ("Legal compliance", "legal|law|notice period|severance|compliance|labour|labor"),
+       ("Respectful communication", "in person|one-to-one|one on one|respect|dignity|clear message|honest"),
+       ("Support for those leaving", "severance|outplacement|reference|benefits|support|job search"),
+       ("Remaining employees", "remaining|survivors|morale|trust|town hall|questions")],
+      ["How do you decide who is affected, fairly?", "What do the people who stay need to hear?"],
+      "Agree objective, role-based criteria and check them for bias so decisions are fair and consistent. Check legal requirements: notice "
+      "period, severance and labour law compliance. Tell affected people first, one-to-one, with a clear message delivered with respect and "
+      "dignity. Support those leaving with severance, extended benefits, outplacement and references. Then talk honestly with remaining "
+      "employees in a town hall, answer questions and rebuild trust and morale.",
+      probes=[("Remaining employees", "Morale drops after the layoffs. What would you do in the next month?")]),
 ]
 
 GENERAL = [

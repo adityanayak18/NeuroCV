@@ -82,6 +82,7 @@ CHECKED = [x.id for x in bank.fundamentals.ALL] + [
     "ml-t-regularization", "ml-t-loss-not-decreasing", "ml-t-rag-hallucination", "ml-t-embeddings",
     "ds-t-outliers", "ds-t-window-functions", "ds-t-simpsons-paradox", "ds-t-sample-size",
     "pm-t-interview-method", "pm-t-north-star", "pm-t-pricing",
+    "hr-t-employer-brand", "hr-t-complaint-investigation", "hr-t-layoffs",
 ]
 
 
