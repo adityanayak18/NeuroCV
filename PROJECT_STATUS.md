@@ -68,7 +68,7 @@ Nothing has been committed. The repository is `git init`'d with no commits, and 
 | Backend tests — `pytest` | **355 passed**: scoring fixtures, bank coverage, sessions, idempotency, documents, migrations, providers/router, coach, deletion, CSP, active time |
 | Backend lint — `ruff check` | clean |
 | Frontend lint — `eslint .` | clean |
-| Frontend unit tests — `vitest run` | **27 passed** in 8 files: aggregation, Markdown safety, API errors, prefs, draft recovery and idempotent retry, coach retry, network guard |
+| Frontend unit tests — `vitest run` | **36 passed** in 9 files: aggregation, Markdown safety, API errors, prefs, draft recovery and idempotent retry, coach retry, network guard, dictation gating and on-device speech download (2026-12-18) |
 | Type-check (`tsc` app + node configs) and `vite build` | pass |
 | E2E — `playwright test` (installed Edge) | **6 passed, 2 skipped by design** (the full journey and the camera/privacy test run on the desktop project only) |
 
@@ -96,7 +96,7 @@ Manual visual review in the in-app browser at 360 × 780, 768 × 1024 and ~800 p
 ## Known gaps / not verified
 
 1. **Real model providers are untested against live services.** No Ollama install and no Gemini key exist on this machine. Router, validation, consent and budgets are covered with fake providers only. The Gemini model names must be set by the owner after checking current docs.
-2. **Speech has not been exercised with a real microphone or voice in an automated test.** This covers dictation, TTS and the mic-level meter. The code paths compile and the gating logic is unit-level only. Locality detection relies on `SpeechRecognition.available({ processLocally: true })`, which is only present in recent Chromium. Elsewhere, recognition is treated as cloud and gated.
+2. **Speech has not been exercised with a real microphone or voice in an automated test.** This covers dictation, TTS and the mic-level meter. The code paths compile and the gating logic is unit-level only. Locality detection relies on `SpeechRecognition.available({ processLocally: true })`, which is only present in recent Chromium. Elsewhere, recognition is treated as cloud and gated. When the browser reports the on-device pack as `downloadable` and exposes `SpeechRecognition.install()` (Chrome 139+), the Dictate notice and Device check offer **Download on-device speech** (`features/interview/DictationNotice.tsx`). Otherwise the notice explains the block and links to `/settings#s-privacy`, which offers a way back to the interview. The real Chrome download has not been exercised; only a mocked `install()` is tested.
 3. **The face pipeline is verified with Chromium's synthetic camera (no face) only.** It has not been tried with a real face or webcam on the RTX 2050 machine. Calibration and the face-present ratios have unit tests (`aggregate.test.ts`).
 4. **FPS on the target RTX 2050 laptop has not been measured.** The in-app browser rendered the 3D scene smoothly by eye. Settings → Diagnostics shows the real measured FPS when the interview room has been opened in the same visit.
 5. **No service worker.** Offline use works because everything is served by the local backend, but the app isn't installable as a standalone PWA without the server running. A manifest and icons exist.

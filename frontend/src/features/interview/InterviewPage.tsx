@@ -5,7 +5,8 @@ import { BrainCircuit, Camera, CameraOff, Check, CircleStop, Lightbulb, Loader2,
 import { useInterview } from './useInterview'
 import { Stage } from '../../studio/Stage'
 import { acknowledge, sceneBus, setMicLevel, setSceneState } from '../../studio/sceneBus'
-import { recognitionLocality, speak, startDictation, stopSpeaking, type DictationHandle, type RecognitionLocality } from '../../adapters/speech'
+import { speak, startDictation, stopSpeaking, type DictationHandle } from '../../adapters/speech'
+import { DictationNotice, dictationAllowed as canDictate, useSpeechLocality } from './DictationNotice'
 import { classifyMediaError, MEDIA_MESSAGES, startMicMeter, type MicMeter } from '../../adapters/audioLevel'
 import { useVision } from '../../adapters/vision/useVision'
 import { usePrefs } from '../../lib/prefs'
@@ -56,7 +57,9 @@ export default function InterviewPage() {
   const turnShownAt = useRef(performance.now())
 
   // ---------------------------------------------------------------- voice
-  const [locality, setLocality] = useState<RecognitionLocality>('unsupported')
+  const speech = useSpeechLocality()
+  const locality = speech.locality
+  const [dictateHelp, setDictateHelp] = useState(false)
   const [dictating, setDictating] = useState(false)
   const [interim, setInterim] = useState('')
   const [micError, setMicError] = useState('')
@@ -65,8 +68,7 @@ export default function InterviewPage() {
   const speechMs = useRef(0)
   const spokenWords = useRef(0)
   const typed = useRef(false)
-  useEffect(() => { void recognitionLocality().then(setLocality) }, [])
-  const dictationAllowed = locality === 'on-device' || (locality === 'cloud' && !prefs.strictLocal && prefs.cloudSpeechOptIn)
+  const dictationAllowed = canDictate(locality, prefs)
 
   const stopMedia = useCallback(() => {
     dict.current?.abort()
@@ -81,7 +83,8 @@ export default function InterviewPage() {
   const toggleDictation = async () => {
     if (dictating) { dict.current?.stop(); meter.current?.stop(); meter.current = null; setDictating(false); setSceneState('idle'); return }
     setMicError('')
-    if (!dictationAllowed) return
+    if (!dictationAllowed) { setDictateHelp((v) => !v); return }
+    setDictateHelp(false)
     try {
       meter.current = await startMicMeter(setMicLevel, () => { stopMedia(); setMicError(MEDIA_MESSAGES['not-found']) })
     } catch (e) {
@@ -89,7 +92,7 @@ export default function InterviewPage() {
       return
     }
     stopSpeaking()
-    const h = startDictation(locality, {
+    const h = startDictation(locality ?? 'unsupported', {
       onText: (fin, int) => {
         setInterim(int)
         if (fin) {
@@ -334,15 +337,18 @@ export default function InterviewPage() {
               )}
               <Button size="sm" variant="ghost" aria-pressed={prefs.voiceOutput} onClick={() => { if (prefs.voiceOutput) stopSpeaking(); setPrefs({ voiceOutput: !prefs.voiceOutput }) }}
                 icon={prefs.voiceOutput ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}>Voice</Button>
-              <Button size="sm" variant="ghost" aria-pressed={dictating} disabled={!dictationAllowed} onClick={toggleDictation}
-                title={dictationAllowed ? undefined : locality === 'cloud' ? 'Dictation in this browser uses a cloud service. Enable it in Settings → Privacy.' : 'Dictation is not available in this browser.'}
-                icon={dictating ? <MicOff className="size-4" /> : <Mic className="size-4" />}>{dictating ? 'Stop dictation' : 'Dictate'}</Button>
+              <Button size="sm" variant="ghost" onClick={toggleDictation}
+                {...(dictationAllowed ? { 'aria-pressed': dictating } : { 'aria-expanded': dictateHelp, 'aria-controls': 'dictation-help', className: 'opacity-70' })}
+                icon={dictating ? <MicOff className="size-4" /> : <Mic className="size-4" />}>{dictating ? 'Stop dictation' : dictationAllowed || locality === null ? 'Dictate' : 'Dictate (off)'}</Button>
               <Button size="sm" variant="ghost" aria-pressed={camOn} onClick={() => setCamOn((c) => !c)}
                 icon={camOn ? <CameraOff className="size-4" /> : <Camera className="size-4" />}>{camOn ? 'Camera off' : 'Camera'}</Button>
               {dictating && <Badge tone="violet"><span className="size-1.5 animate-pulse rounded-full bg-violet" aria-hidden />Listening</Badge>}
               {camOn && vision.status === 'calibrating' && <span className="text-xs text-muted">Calibrating camera…</span>}
               {camOn && !presenceConsent && vision.status === 'running' && <span className="text-xs text-muted">Preview only — summaries aren’t saved without consent.</span>}
             </div>
+            {dictateHelp && !dictationAllowed && (
+              <DictationNotice id="dictation-help" locality={locality} prefs={prefs} installing={speech.installing} installError={speech.installError} onInstall={() => void speech.install()} />
+            )}
             {camOn && (
               <div className="relative h-24 w-32 overflow-hidden rounded-lg bg-black" aria-label="Camera preview">
                 <video ref={video} className="size-full -scale-x-100 object-cover" playsInline muted />

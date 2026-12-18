@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Activity, Database, Eye, Palette, Server, ShieldCheck, Trash2, Users } from 'lucide-react'
+import { Link, useLocation } from 'react-router-dom'
+import { Activity, ArrowLeft, Database, Eye, Palette, Server, ShieldCheck, Trash2, Users } from 'lucide-react'
 import { activeProfile, api, ApiError, setActiveProfile } from '../../lib/api'
 import { usePrefs, type Prefs } from '../../lib/prefs'
 import { clearPrivateStore } from '../../lib/storage'
@@ -75,6 +76,14 @@ export default function SettingsPage() {
   const [clearing, setClearing] = useState(false)
   const [newProfile, setNewProfile] = useState('')
   const [fps, setFps] = useState(sceneBus.perf)
+  const location = useLocation()
+  const returnTo = (location.state as { from?: string } | null)?.from
+
+  useEffect(() => {
+    if (!location.hash) return
+    const el = document.getElementById(location.hash.slice(1))
+    if (el) requestAnimationFrame(() => el.scrollIntoView({ block: 'start' }))
+  }, [location.hash])
 
   useEffect(() => { api.usage().then(setUsage).catch(() => undefined) }, [])
   useEffect(() => { const t = setInterval(() => setFps({ ...sceneBus.perf }), 1000); return () => clearInterval(t) }, [])
@@ -159,6 +168,11 @@ export default function SettingsPage() {
       </Section>
 
       <Section id="s-privacy" icon={<ShieldCheck className="size-5" />} title="Privacy">
+        {returnTo?.startsWith('/interview/') && (
+          <Link to={returnTo} className="inline-flex items-center gap-1.5 text-sm font-medium text-accent underline-offset-4 hover:underline">
+            <ArrowLeft className="size-4" aria-hidden />Back to your interview
+          </Link>
+        )}
         <div className="divide-y divide-line">
           <Toggle label="Strict local mode" checked={prefs.strictLocal} onChange={p('strictLocal')}
             description="Blocks browser features that may send audio or text off this device, such as cloud-backed speech recognition." />

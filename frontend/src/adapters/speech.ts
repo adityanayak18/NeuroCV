@@ -13,6 +13,7 @@ import { pulseSpeech } from '../studio/sceneBus'
 
 type SRConstructor = (new () => SpeechRecognitionLike) & {
   available?: (o: { langs: string[]; processLocally: boolean }) => Promise<string>
+  install?: (o: { langs: string[]; processLocally: boolean }) => Promise<boolean>
 }
 
 export interface SpeechRecognitionLike extends EventTarget {
@@ -50,6 +51,24 @@ export async function recognitionLocality(lang = 'en-US'): Promise<RecognitionLo
     }
   }
   return 'cloud'
+}
+
+/** True when the browser can download an on-device language pack on request (Chrome 139+). */
+export function canInstallOnDevice(): boolean {
+  return typeof SR()?.install === 'function'
+}
+
+/**
+ * Ask the browser to download its on-device speech pack. Must run from a user gesture.
+ * The browser downloads from its own vendor; no interview audio or text is sent.
+ * Resolves with the locality after the attempt.
+ */
+export async function installOnDeviceSpeech(lang = 'en-US'): Promise<RecognitionLocality> {
+  const C = SR()
+  if (!C?.install) throw new Error('This browser cannot download on-device speech.')
+  const ok = await C.install({ langs: [lang], processLocally: true })
+  if (!ok) throw new Error('The browser did not install the speech pack. Check your connection and try again.')
+  return recognitionLocality(lang)
 }
 
 export function localVoices(): SpeechSynthesisVoice[] {
