@@ -9,7 +9,7 @@
 [CmdletBinding()]
 param(
   [switch]$SkipBuild,
-  [switch]$SkipModel  # skip the face-model download (camera framing checks stay off)
+  [switch]$SkipModel  # skip the face- and speech-model downloads (camera check and on-device dictation stay off)
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot

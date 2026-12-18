@@ -23,6 +23,7 @@ frontend/.e2e-data/
 # Downloaded / copied runtime assets (recreate with: npm run setup:assets)
 frontend/public/mediapipe/
 frontend/public/models/
+frontend/public/ort/
 
 # OS / editor
 desktop.ini
