@@ -280,5 +280,57 @@ OS = [
       probes=[("Round robin", "What happens if the time quantum is very small, or very large?")]),
 ]
 
+NETWORKS = [
+    q("swe-t-url-to-page", "swe", T, 2,
+      "What happens, step by step, when you type a URL into a browser and press Enter?",
+      [("DNS lookup", "dns|domain name|ip address|resolve"),
+       ("TCP connection", "tcp|handshake|syn|connection"),
+       ("TLS for HTTPS", "tls|ssl|https|certificate|encrypt"),
+       ("HTTP request and response", "http request|get request|response|status code|server responds"),
+       ("Rendering the page", "render|html|css|javascript|dom|parse")],
+      ["Start with turning the name into an address.", "What has to happen before the browser can send the request?"],
+      "The browser checks its cache, then a DNS lookup resolves the domain name to an IP address. It opens a TCP connection with a handshake "
+      "(SYN, SYN-ACK, ACK), and for HTTPS a TLS handshake checks the certificate and sets up encryption. It sends an HTTP GET request; the "
+      "server responds with a status code and HTML. The browser parses the HTML into the DOM, fetches CSS, JavaScript and images, and renders "
+      "the page.",
+      probes=[("DNS lookup", "Where can the DNS answer be cached along the way?")]),
+    q("swe-t-tcp-udp", "swe", T, 1,
+      "What is the difference between TCP and UDP? Give a use case for each.",
+      [("TCP is reliable and ordered", "reliable|guaranteed delivery|in order|ordered|retransmi|acknowledg"),
+       ("TCP is connection-oriented", "connection-oriented|connection oriented|handshake"),
+       ("UDP is connectionless and fast", "connectionless|no handshake|no guarantee|lower latency|faster|lightweight"),
+       ("TCP use case", "web|http|email|file transfer|database"),
+       ("UDP use case", "video call|streaming|gaming|game|voice|dns|live")],
+      ["Which one guarantees delivery?", "Would you rather lose a frame or pause a video call?"],
+      "TCP is connection-oriented with a handshake, reliable and ordered: it uses acknowledgements and retransmits lost packets, so it suits the "
+      "web (HTTP), email, file transfer and databases. UDP is connectionless with no delivery or order guarantee, so it is lightweight with "
+      "lower latency; it suits voice and video calls, live streaming, online gaming and DNS, where a late packet is useless anyway.",
+      mis=[("udp is reliable|udp guarantees delivery", "UDP gives no delivery or ordering guarantee; the application must handle loss.")]),
+    q("swe-t-https", "swe", T, 2,
+      "How does HTTPS keep data secure? Explain the role of TLS and certificates.",
+      [("Encryption", "encrypt|ciphertext|eavesdrop|confidential"),
+       ("Certificate and identity", "certificate|certificate authority|ca|identity|authentic"),
+       ("Key exchange", "key exchange|handshake|public key|private key|asymmetric"),
+       ("Symmetric session key", "session key|symmetric|shared key"),
+       ("Integrity", "integrity|tamper|modified|mac")],
+      ["Two problems: who am I talking to, and can anyone read it?", "Why not use public-key encryption for everything?"],
+      "HTTPS is HTTP over TLS. In the TLS handshake the server presents a certificate signed by a certificate authority, which proves its identity. "
+      "The two sides use asymmetric public key cryptography for key exchange to agree on a symmetric session key, because symmetric encryption "
+      "is much faster for bulk data. Traffic is then encrypted so eavesdroppers can't read it, and a MAC protects integrity so tampering is detected.",
+      probes=[("Certificate and identity", "What stops an attacker from presenting their own certificate for your bank's domain?")]),
+    q("swe-t-osi-model", "swe", T, 1,
+      "Explain the layers of the OSI or TCP/IP model and give an example protocol at each.",
+      [("Application layer", "application|http|dns|smtp|ftp"),
+       ("Transport layer", "transport|tcp|udp|port"),
+       ("Network layer", "network layer|ip|routing|router|ip address"),
+       ("Data link and physical", "data link|ethernet|mac address|physical|wi-fi|wifi|switch"),
+       ("Why layers help", "separat|independent|abstraction|encapsulat|header")],
+      ["Go from the cable up to the browser, or the other way.", "Where do IP addresses live, and where do ports live?"],
+      "The application layer has protocols such as HTTP, DNS and SMTP. The transport layer has TCP and UDP and uses ports. The network layer "
+      "handles IP addresses and routing through routers. The data link layer uses Ethernet and MAC addresses through switches, and the physical "
+      "layer is the cable or Wi-Fi signal. OSI adds presentation and session layers. Layers keep concerns separate: each one adds its own header "
+      "by encapsulation and can change independently.",
+      alts=["Describing the 4-layer TCP/IP model instead of 7-layer OSI is fine."]),
+]
 
-ALL = DSA + OOP + DBMS + OS
+ALL = DSA + OOP + DBMS + OS + NETWORKS
