@@ -152,7 +152,13 @@ async def build_report(db: AsyncSession, s: InterviewSession) -> dict[str, Any]:
         if len(improvements) == 3:
             break
     cfg = s.config_json
-    if summary["status"] == "incomplete":
+    if summary["status"] == "incomplete" and summary.get("unassessed"):
+        n = summary["unassessed"]
+        next_action = {"title": "Give fuller answers in English",
+                       "detail": f"{n} answer{'s were' if n != 1 else ' was'} too short or not in English, so the local rules couldn't "
+                                 f"assess {'them' if n != 1 else 'it'}. A few clear sentences per question are enough for an estimate.",
+                       "setup": {**cfg}}
+    elif summary["status"] == "incomplete":
         next_action = {"title": "Complete more questions for a full estimate",
                        "detail": f"Answer at least {summary['minimum_for_estimate']} of {planned} questions to get a practice estimate.",
                        "setup": {**cfg}}
@@ -249,7 +255,8 @@ def to_markdown(report: dict[str, Any], enrichment: dict[str, Any] | None = None
     out.append(f"- Role: {md_escape(s['role_label'])} · {s['seniority']} · {s['mode']} · {s['difficulty']} · {s['practice']}")
     score = f"{sm['overall']}/100" if sm["overall"] is not None else "Not enough evidence"
     out.append(f"- Practice estimate: **{score}** ({sm['status']}) — {sm['label']}")
-    out.append(f"- Coverage: {sm['assessed']} assessed, {sm['skipped']} skipped, {sm['not_reached']} not reached of {sm['planned']}")
+    unassessed = f", {sm['unassessed']} could not be assessed" if sm.get("unassessed") else ""
+    out.append(f"- Coverage: {sm['assessed']} assessed, {sm['skipped']} skipped{unassessed}, {sm['not_reached']} not reached of {sm['planned']}")
     out.append(f"- Rubric {report['rubric_version']} · question bank {report['bank_version']} · report schema {report['schema_version']}")
     out += ["", "## Next action", f"**{md_escape(report['next_action']['title'])}** — {md_escape(report['next_action']['detail'])}", ""]
     if report["strengths"]:

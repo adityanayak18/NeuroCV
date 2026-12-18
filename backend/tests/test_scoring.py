@@ -125,3 +125,12 @@ def test_session_score_incomplete_and_skips() -> None:
     res = session_score([a, a, sk], planned=3)
     assert res["status"] == "complete" and res["skipped"] == 1
     assert res["overall"] == round((a["score"] * 2) / 3, 1)
+
+
+def test_non_english_and_too_short_answers_are_not_called_skipped() -> None:
+    hindi = evaluate(HASH, "हैश मैप कुंजी और मान को जोड़ता है और खोज तेज़ होती है")
+    assert hindi.status == "unassessable" and hindi.score == 0 and "English" in hindi.gap
+    short = evaluate(HASH, "a" * 500)
+    assert short.status == "empty" and "too short" in short.gap
+    summary = session_score([hindi.to_dict(), short.to_dict(), evaluate(HASH, None, skipped=True).to_dict()], 3)
+    assert summary["skipped"] == 1 and summary["unassessed"] == 2 and summary["assessed"] == 0

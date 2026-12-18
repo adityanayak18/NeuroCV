@@ -33,6 +33,7 @@ function QuestionCard({ q, open, onCoach, enrichment }: { q: ReportQuestion; ope
           <span className="mt-1 flex flex-wrap gap-1.5 text-xs">
             <Badge>{q.mode}</Badge>
             {q.status === 'skipped' && <Badge tone="warn">Skipped</Badge>}
+            {q.status === 'answered' && (ev?.status === 'empty' || ev?.status === 'unassessable') && <Badge tone="warn">Not assessed</Badge>}
             {q.status === 'not_reached' && <Badge tone="muted">Not reached</Badge>}
             {q.followup && <Badge tone="violet">Follow-up</Badge>}
             {q.hints_used > 0 && <Badge tone="muted">{q.hints_used} hint{q.hints_used > 1 ? 's' : ''}</Badge>}
@@ -210,7 +211,7 @@ export default function ReviewPage() {
             </div>
             <h1 className="mt-2 font-display text-3xl leading-tight">{r.session.title}</h1>
             <p className="mt-1 text-sm text-muted">
-              {sm.assessed} assessed · {sm.skipped} skipped · {sm.not_reached} not reached of {sm.planned}. Rubric {r.rubric_version}. {sm.label}
+              {sm.assessed} assessed · {sm.skipped} skipped{sm.unassessed ? ` · ${sm.unassessed} not assessed` : ''} · {sm.not_reached} not reached of {sm.planned}. Rubric {r.rubric_version}. {sm.label}
             </p>
           </div>
         </div>

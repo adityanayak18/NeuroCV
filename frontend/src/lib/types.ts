@@ -30,7 +30,7 @@ export interface Evaluation {
   question_id: string
   mode: QuestionMode
   rubric_version: string
-  status: 'assessed' | 'skipped' | 'empty'
+  status: 'assessed' | 'skipped' | 'empty' | 'unassessable'
   score: number | null
   dims: DimScore[]
   concepts_hit: string[]
@@ -144,6 +144,8 @@ export interface Report {
     reached: number
     assessed: number
     skipped: number
+    /** Answered but too short or not in English (older reports lack it). */
+    unassessed?: number
     not_reached: number
     coverage: number
     minimum_for_estimate: number

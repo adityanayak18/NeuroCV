@@ -94,6 +94,12 @@ def _stem(w: str) -> str:
     return w
 
 
+def mostly_non_latin(text: str) -> bool:
+    """True when most letters are outside Latin scripts (e.g. Devanagari, CJK): the local rules only read English."""
+    letters = [ch for ch in text if ch.isalpha()]
+    return len(letters) >= 4 and sum(1 for ch in letters if ord(ch) > 0x24F) > len(letters) / 2
+
+
 def tokens(text: str) -> list[str]:
     return _WORD.findall(text.lower())
 
@@ -351,9 +357,17 @@ def evaluate(question: Question, answer: str | None, skipped: bool = False) -> E
         ev.improved_example = _reference(question)
         ev.concepts_missing = [c.label for c in question.concepts]
         return ev
+    if mostly_non_latin(text):
+        ev.status, ev.score = "unassessable", 0.0
+        ev.gap = "This answer isn't in English, so the local rules couldn't assess it. It counts as 0 in the practice estimate."
+        ev.fix = "Answer in English; even a few clear sentences earn credit. " + question.hints[0]
+        ev.improved_example = _reference(question)
+        ev.concepts_missing = [c.label for c in question.concepts]
+        return ev
     if ev.word_count < 3:
         ev.status, ev.score = "empty", 0.0
-        ev.gap = "No assessable answer was given."
+        ev.gap = ("No assessable answer was given." if not text
+                  else "The answer was too short to assess (fewer than three words). It counts as 0 in the practice estimate.")
         ev.fix = "Even a partial answer earns credit. " + question.hints[0]
         ev.improved_example = _reference(question)
         ev.concepts_missing = [c.label for c in question.concepts]
@@ -602,7 +616,8 @@ def session_score(evals: list[dict[str, Any]], planned: int) -> dict[str, Any]:
     never reached (early finish) are excluded and reported as missing coverage."""
     reached = [e for e in evals if e is not None]
     assessed = [e for e in reached if e["status"] == "assessed"]
-    skipped = [e for e in reached if e["status"] in ("skipped", "empty")]
+    skipped = [e for e in reached if e["status"] == "skipped"]
+    unassessed = [e for e in reached if e["status"] in ("empty", "unassessable")]
     needed = max(1, -(-planned // 2))
     complete = len(assessed) >= needed
     overall = round(sum(e["score"] for e in reached) / len(reached), 1) if reached and complete else None
@@ -623,6 +638,7 @@ def session_score(evals: list[dict[str, Any]], planned: int) -> dict[str, Any]:
         "reached": len(reached),
         "assessed": len(assessed),
         "skipped": len(skipped),
+        "unassessed": len(unassessed),
         "not_reached": planned - len(reached),
         "coverage": round(len(assessed) / planned, 2) if planned else 0,
         "minimum_for_estimate": needed,

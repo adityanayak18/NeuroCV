@@ -312,3 +312,15 @@ def test_blank_answer_is_rejected_and_the_turn_stays_open(client: TestClient) ->
     assert again["current_turn_id"] == s["current_turn_id"]
     after = answer(client, again, STRONG_TECH)
     assert next(t for t in after["turns"] if t["id"] == s["current_turn_id"])["status"] == "answered"
+
+
+def test_unreadable_answers_get_a_matching_next_action(client: TestClient) -> None:
+    s = start(client)
+    while s["status"] == "active" and s["current_turn_id"]:
+        s = answer(client, s, "यह उत्तर हिंदी में लिखा गया है और इसका मूल्यांकन नहीं हो सकता")
+    client.post(f"/api/v1/sessions/{s['id']}/finish", json={"idempotency_key": key("f")})
+    rep = client.get(f"/api/v1/sessions/{s['id']}/report").json()["report"]
+    assert rep["summary"]["skipped"] == 0 and rep["summary"]["unassessed"] == 3
+    assert rep["next_action"]["title"] == "Give fuller answers in English"
+    md = client.get(f"/api/v1/sessions/{s['id']}/export.md").text
+    assert "3 could not be assessed" in md
