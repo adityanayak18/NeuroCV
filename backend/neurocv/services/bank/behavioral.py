@@ -121,6 +121,42 @@ SHARED = [
       ["What was wrong with the old way?", "How much better was the new way?"],
       "The inefficiency you spotted, your role, the change you designed and how you got buy-in, measurable improvement, and what you would do next.",
       competencies=["Continuous improvement", "Initiative"], probes=R),
+    q("beh-priorities", "shared", B, 1,
+      "Tell me about a time you had to juggle several priorities at once. How did you decide what to do first?",
+      [("Competing demands", "several|multiple|at the same time|competing|deadlines|too many"),
+       ("How you prioritised", "prioriti|urgent|important|impact|deadline first|list"),
+       ("Communicating trade-offs", "told my|informed|communicat|asked my manager|pushed back|renegotiat")],
+      ["What were the competing tasks, and what made them clash?", "Did you have to tell anyone something would be late?"],
+      "The competing demands and why they clashed; your goal; how you prioritised (impact, urgency, deadlines) and who you told about the "
+      "trade-offs; what got done and when; what you would do differently.",
+      competencies=["Prioritisation", "Time management"], probes=R),
+    q("beh-incomplete-info", "shared", B, 3,
+      "Describe a decision you had to make without having all the information you wanted.",
+      [("The uncertainty", "uncertain|didn't know|did not know|missing information|incomplete|unclear"),
+       ("How you decided", "gathered|asked|data|options|weighed|risk|assumption"),
+       ("Reversible steps", "small step|pilot|test|reversible|check in|revisit|adjust")],
+      ["What exactly was unknown, and why couldn't you wait?", "How did you limit the damage if you were wrong?"],
+      "What was unknown and why the decision couldn't wait; the options and the risk of each; the information you gathered quickly and the "
+      "assumptions you made; how you kept the decision reversible or tested it; the result and what you learned about deciding under uncertainty.",
+      competencies=["Judgement", "Decision making"], probes=R),
+    q("beh-cross-team", "shared", B, 2,
+      "Tell me about a time you worked with people from another team or background to get something done.",
+      [("Different goals or styles", "different goals|different priorities|another team|other team|background|style|language"),
+       ("Building understanding", "understood|learned about|asked about|their goals|common ground|shared goal"),
+       ("Working agreement", "agreed|plan|regular|check-in|meeting|process|shared document")],
+      ["What made working together hard at first?", "What did you change in how you worked?"],
+      "Who was involved and what made it hard (different goals, priorities or styles); your role; how you built understanding and found a "
+      "shared goal; the working agreement you set up; the result and what you would repeat.",
+      competencies=["Collaboration", "Communication"], probes=R),
+    q("beh-customer-focus", "shared", B, 2,
+      "Tell me about a time you went beyond what was expected to help a customer or user.",
+      [("Understanding the need", "customer|user|client|needed|problem|complaint"),
+       ("Going beyond", "beyond|extra|weekend|stayed|personally|follow up|followed up"),
+       ("Impact on them", "thanked|happy|satisfied|renewed|returned|saved them|feedback")],
+      ["What did the customer need that the normal process didn't give?", "How did you know it mattered to them?"],
+      "The customer and their problem; what the normal process offered and why it wasn't enough; what you personally did beyond it; the "
+      "impact on the customer, ideally with their feedback; whether you changed the process so others benefit.",
+      competencies=["Customer focus", "Ownership"], probes=R),
 ]
 
 ALL = SHARED
