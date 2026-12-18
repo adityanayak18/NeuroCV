@@ -410,6 +410,57 @@ DS = [
       "Explore trend, seasonality and holidays, establish a naive baseline, try models such as exponential smoothing or regression with calendar features, "
       "validate with walk-forward backtesting and report prediction intervals.",
       probes=[("Uncertainty", "How would you communicate forecast uncertainty to finance?")]),
+    q("ds-t-outliers", "ds", T, 1,
+      "How do you detect and handle outliers in a dataset?",
+      [("Visual checks", "box plot|boxplot|histogram|scatter|plot|visualiz|visualis"),
+       ("Statistical rules", "iqr|interquartile|z-score|z score|standard deviation|percentile"),
+       ("Error or real value", "data entry error|error|genuine|real value|investigate|domain"),
+       ("Handling options", "remove|cap|winsoriz|winsoris|transform|log|robust|median")],
+      ["How would you spot them first?", "Should every outlier be removed?"],
+      "Spot outliers with a box plot, histogram or scatter plot, and with rules such as 1.5 times the IQR (interquartile range) or a z-score "
+      "beyond 3. Then investigate: a data entry error should be fixed or removed, but a genuine real value, like a very large order, may be the "
+      "most important signal. Options are to remove errors, cap or winsorize extremes, apply a log transform, or use robust statistics such as "
+      "the median.",
+      probes=[("Error or real value", "When would removing outliers hide the most important insight?")]),
+    q("ds-t-window-functions", "ds", T, 2,
+      "Explain SQL window functions. How would you compute a running total and rank customers by spend?",
+      [("Window vs group by", "group by|keeps every row|keeps all rows|without collapsing|per row"),
+       ("Over and partition", "over|partition by"),
+       ("Ordering in the window", "order by"),
+       ("Running total", "running total|cumulative|sum("),
+       ("Ranking functions", "rank|dense_rank|row_number")],
+      ["How is a window function different from GROUP BY?", "Which clause decides the order inside the window?"],
+      "A window function computes over related rows but keeps every row, unlike GROUP BY which collapses them. You write it with OVER, "
+      "optionally PARTITION BY to restart per group, and ORDER BY for the order inside the window. A running total is SUM(amount) OVER "
+      "(PARTITION BY customer_id ORDER BY order_date), a cumulative sum. To rank customers by spend, use RANK(), DENSE_RANK() or ROW_NUMBER() "
+      "OVER (ORDER BY total_spend DESC); they differ in how ties are handled.",
+      probes=[("Ranking functions", "Two customers spent the same amount. What do RANK and ROW_NUMBER each return?")]),
+    q("ds-t-simpsons-paradox", "ds", T, 3,
+      "A new treatment looks worse overall but better in every hospital. How can that happen, and what would you report?",
+      [("Simpson's paradox", "simpson|reverses|aggregat|combined"),
+       ("Confounding variable", "confound|hidden variable|lurking|third variable|severity"),
+       ("Unequal group sizes", "group size|mix|proportion|weight|unequal|imbalance"),
+       ("Stratified analysis", "stratif|segment|within each|per hospital|control for|subgroup"),
+       ("Causal caution", "causal|randomi|experiment|cannot conclude|can't conclude")],
+      ["Think about which patients each hospital treats.", "Should you trust the overall number or the per-hospital numbers?"],
+      "This is Simpson's paradox: a trend in every subgroup reverses when the data is combined. It happens when a confounding variable, such "
+      "as patient severity, is linked to both the treatment and the outcome, and the group size or mix differs, for example if the treatment "
+      "was mostly given to severe cases. Report a stratified analysis within each hospital or severity level, explain the confounder, and be "
+      "careful with causal claims: only a randomized experiment settles it.",
+      probes=[("Confounding variable", "How would you check which variable is confounding the result?")]),
+    q("ds-t-sample-size", "ds", T, 3,
+      "How do you decide the sample size and duration for an A/B test?",
+      [("Minimum detectable effect", "minimum detectable effect|mde|smallest effect|effect size|lift"),
+       ("Baseline and variance", "baseline|conversion rate|variance|standard deviation"),
+       ("Significance and power", "significance|alpha|power|80%|0.05|false positive|false negative"),
+       ("Power calculation", "power analysis|power calculation|sample size calculator|formula"),
+       ("Duration and peeking", "full week|weekly|seasonality|peek|stop early|novelty")],
+      ["What is the smallest change worth detecting?", "Why is checking results every day a problem?"],
+      "Start with the minimum detectable effect, the smallest lift worth acting on, and the baseline conversion rate and its variance. Choose "
+      "significance (alpha, often 0.05, the false positive rate) and power (often 80%, so a 20% false negative rate). A power analysis turns "
+      "these into the sample size per variant; smaller effects need far more users. Run for full weeks to cover weekly seasonality and novelty "
+      "effects, and don't peek and stop early, which inflates false positives.",
+      probes=[("Duration and peeking", "Why does stopping the test as soon as it looks significant cause false positives?")]),
 ]
 
 PRODUCT = [

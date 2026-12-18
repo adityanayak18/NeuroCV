@@ -80,6 +80,7 @@ def test_back_to_back_sessions_do_not_repeat_questions() -> None:
 # Questions added from bank 2026.12.2 on must have keywords that recognise their own model answer.
 CHECKED = [x.id for x in bank.fundamentals.ALL] + [
     "ml-t-regularization", "ml-t-loss-not-decreasing", "ml-t-rag-hallucination", "ml-t-embeddings",
+    "ds-t-outliers", "ds-t-window-functions", "ds-t-simpsons-paradox", "ds-t-sample-size",
 ]
 
 
