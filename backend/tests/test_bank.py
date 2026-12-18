@@ -87,6 +87,7 @@ CHECKED = [x.id for x in bank.fundamentals.ALL] + [
     "swe-d-parking-lot", "swe-d-ecommerce-inventory", "ml-d-search-ranking", "ds-d-customer-segmentation",
     "pm-d-delivery-complaints", "hr-d-exit-feedback", "gen-d-study-planner",
     # older questions, fixed
+    "swe-t-sql-index",
     "swe-t-rest-idempotency",
 ]
 
