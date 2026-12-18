@@ -23,6 +23,14 @@ A full QA pass followed on 2026-12-18 (an API sweep over 31 sessions covering ev
 - Questions from the last session could come straight back. The recency penalty is now graded by session age.
 - The coach answered "What should I practise first?" with "I couldn't find anything related". Common requests (what to practise first, study plan, drills) are now detected and answered from the reports.
 
+The question bank then grew from 108 to 161 questions (bank 2026.12.2):
+
+- 25 computer-science fundamentals for software roles, common in campus interviews: data structures and algorithms (8), OOP (4), DBMS (5), operating systems (4) and computer networks (4).
+- 17 more technical questions for the other roles, mostly harder ones: AI/ML 4, data science 4, product 3, HR 3, general 3.
+- 7 design questions (two for software, one for each other role) and 4 behavioral questions.
+- New questions must pass a test: their own reference answer hits every expected concept, and a vague answer scores low. Older questions aren't held to this yet (5 software questions miss a concept on their own outline).
+- STAR scoring now recognises about 25 more everyday action verbs ("found", "sent", "followed up"…).
+
 ## How to run
 
 ```powershell
@@ -37,7 +45,7 @@ A full QA pass followed on 2026-12-18 (an API sweep over 31 sessions covering ev
 | # | Scope | Status |
 |---|---|---|
 | 1 | Junior SWE 3-question end-to-end flow (setup → answer → review), persistence, restart recovery | Done. Covered by pytest (`test_milestone1_junior_swe_end_to_end`) and the Playwright journey |
-| 2 | All roles / modes / lengths / seniority / difficulty, follow-ups (≤1 per question, ≤2 per session), hints, resume/JD extraction with confirmation, scoring fixtures | Done. 108 original questions; bank coverage tested for every combination |
+| 2 | All roles / modes / lengths / seniority / difficulty, follow-ups (≤1 per question, ≤2 per session), hints, resume/JD extraction with confirmation, scoring fixtures | Done. 161 original questions (bank 2026.12.2, full list in `docs/QUESTION_BANK.md`); bank coverage tested for every combination |
 | 3 | Providers (Ollama, Gemini), router (budgets default 0, Retry-After, backoff + jitter, breaker, deadline, concurrency, one repair, coalescing), cache (memory + SQLite, owner scope), consent and redaction | Done. Tested with fake providers; **no real provider call was made** (no Ollama installed, no key) |
 | 4 | 3D studio (R3F shader presence, 2D fallback, context-loss handling, adaptive quality, measured FPS), speech in/out with locality gating, on-device face framing via MediaPipe in a worker | Done. Vision verified end to end with a synthetic camera in Edge; speech verified only at code level (see gaps) |
 | 5 | Coach (explain, STAR rewrite, restructure, micro-drills, study plan, grounded Q&A with citations), history / progress / compare, Markdown / JSON / print exports, deletion cascades, capability policy (`core/tiers.py`), ANDROID_ROADMAP.md | Done |
@@ -54,7 +62,7 @@ A full QA pass followed on 2026-12-18 (an API sweep over 31 sessions covering ev
     - `reports.py`, `coach_chatbot.py`.
     - `llm_router.py` + `providers.py` + `cache.py`.
     - `resume_parser.py`.
-    - `bank/`: question bank, version 2026.12.1.
+    - `bank/`: question bank, version 2026.12.2. `fundamentals.py` holds CS fundamentals (DSA, OOP, DBMS, OS, networks); `catalogue.py` regenerates `docs/QUESTION_BANK.md`.
 - **Frontend (`frontend/src`).**
   - `lib/api.ts`: the single API client.
   - `features/*`: pages.
@@ -83,7 +91,7 @@ A full QA pass followed on 2026-12-18 (an API sweep over 31 sessions covering ev
 
 | Check | Result |
 |---|---|
-| Backend tests — `pytest` | **367 passed**: scoring fixtures, bank coverage and rotation, sessions, idempotency, blank and unreadable answers, documents, migrations, providers/router, coach (incl. common requests), deletion, CSP, active time, cross-origin isolation, asset 404s |
+| Backend tests — `pytest` | **467 passed**: scoring fixtures, bank coverage and rotation, model answers of new questions, sessions, idempotency, blank and unreadable answers, documents, migrations, providers/router, coach (incl. common requests), deletion, CSP, active time, cross-origin isolation, asset 404s |
 | Backend lint — `ruff check` | clean |
 | Frontend lint — `eslint .` | clean |
 | Frontend unit tests — `vitest run` | **46 passed** in 11 files: timeline placement, aggregation, Markdown safety, API errors, prefs, draft recovery and idempotent retry, coach retry, network guard, dictation engine choice and notices, browser speech-pack download (incl. timeout), pause segmenter |
