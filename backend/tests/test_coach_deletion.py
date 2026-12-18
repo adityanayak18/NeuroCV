@@ -93,3 +93,24 @@ def test_capability_policy() -> None:
     assert rep.tier == "FREE" and "billing" in rep.future_boundaries
     assert all(tiers.is_enabled(c) for c in tiers.POLICY[tiers.Tier.FREE])
     assert not tiers.is_enabled(tiers.Capability.BILLING, tiers.Tier.ENTERPRISE)
+
+
+def test_coach_answers_common_questions_from_reports(client: TestClient) -> None:
+    from neurocv.services.coach_chatbot import detect_intent
+    assert detect_intent("What should I practise first?") == "priority"
+    assert detect_intent("what are my weaknesses") == "priority"
+    assert detect_intent("Can you make me a study plan?") == "study_plan"
+    assert detect_intent("give me some drills") == "micro_drill"
+    assert detect_intent("disagreement with a teammate") is None
+
+    s = finished(client, mode="behavioral")
+    t = client.post(f"{API}/coach/threads", json={"session_ids": [s["id"]]}).json()
+    first = msg(client, t["id"], text="What should I practise first?")["coach"]
+    assert first["content"].startswith("**Practise ") and "couldn't find" not in first["content"]
+    assert first["citations"] and all(c["session_id"] == s["id"] for c in first["citations"])
+    plan = msg(client, t["id"], text="make me a study plan")["coach"]
+    assert "Day 1" in plan["content"]
+
+    # Without attached sessions the coach uses the profile's recent reports.
+    bare = client.post(f"{API}/coach/threads", json={"session_ids": []}).json()
+    assert msg(client, bare["id"], text="where should I start?")["coach"]["content"].startswith("**Practise ")

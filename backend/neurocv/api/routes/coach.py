@@ -87,7 +87,8 @@ async def post_message(thread_id: str, body: CoachMessageIn, pid: str = Depends(
         r = await repo.report_for(db, sid)
         if r:
             reports.append((s, r.report_json))
-    if not reports and body.action in ("micro_drill", "study_plan") and not session_ids:
+    intent = coach.detect_intent(body.text) if body.action == "ask" else None
+    if not reports and (body.action in ("micro_drill", "study_plan") or intent) and not session_ids:
         for s, r in await repo.reports_for_profile(db, pid, limit=10):
             reports.append((s, r.report_json))
     profile = await repo.get_profile(db, pid)
@@ -100,7 +101,7 @@ async def post_message(thread_id: str, body: CoachMessageIn, pid: str = Depends(
     mode = ps.get("processing_mode", "local")
     consent = ps.get("cloud_consent") or {}
     cloud_ok = mode != "cloud" or (consent.get("granted") and {"answer_text", "feedback_summary"} <= set(consent.get("categories", [])))
-    if body.action == "ask" and cloud_ok and mode != "local":
+    if body.action == "ask" and not intent and cloud_ok and mode != "local":
         providers = build_providers(st.settings, mode)
         hits = coach.retrieve(body.text, coach.collect_sources(ctx, reports))
         if providers and hits:

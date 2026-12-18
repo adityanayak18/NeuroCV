@@ -90,9 +90,58 @@ def recurring_gaps(reports: list[tuple[Any, dict[str, Any]]]) -> list[tuple[str,
     return gaps
 
 
+_INTENTS: list[tuple[str, re.Pattern[str]]] = [
+    ("study_plan", re.compile(r"\b(study|practi[cs]e|learning|weekly|5[- ]day)\s+plan\b|\bplan (for|my) (practi|study)", re.I)),
+    ("micro_drill", re.compile(r"\b(micro[- ]?)?drills?\b|\bexercises?\b", re.I)),
+    ("priority", re.compile(
+        r"\b(practi[cs]e|work on|focus on|improve|start with|fix)\b.{0,20}\b(first|next|most)\b|\bweak(est|ness(es)?)\b|"
+        r"\bwhere (should|do) i (start|begin)\b|\bwhat (should|do) i (work on|improve|practi[cs]e)\b|\bbiggest (gap|problem)\b", re.I)),
+]
+
+
+def detect_intent(text: str) -> str | None:
+    """Common coaching requests typed as free text, answered from the reports rather than by keyword search."""
+    return next((name for name, rx in _INTENTS if rx.search(text)), None)
+
+
+def _priority_reply(reports: list[tuple[Any, dict[str, Any]]]) -> dict[str, Any]:
+    gaps = recurring_gaps(reports)
+    if not gaps:
+        return {"content": "I need at least one session with assessed answers to tell what to practise first. "
+                           "Start a 3-question guided session and come back.", "citations": [],
+                "actions": [{"type": "start_session", "label": "Start a 3-question session"}]}
+    key, label, avg, n = gaps[0]
+    mode = next(m for m, labs in LABELS.items() if key in labs)
+    cites: list[Source] = []
+    for i, (s, rep) in enumerate(reports, 1):
+        for pq in rep["questions"]:
+            ev = pq["evaluation"]
+            if ev and ev["status"] == "assessed" and any(d["key"] == key and d["score"] <= 2 for d in ev["dims"]):
+                cites.append(Source(ref=f"S{i}-{pq['ref']}", label=f"{s.title} · {pq['ref']}", session_id=s.id,
+                                    turn_id=pq["turn_id"], text=""))
+    missing = Counter(c for _, rep in reports for pq in rep["questions"] if pq["evaluation"]
+                      for c in pq["evaluation"]["concepts_missing"])
+    lines = [f"**Practise {label} first.** It is your lowest dimension: average {avg:.1f}/4 over "
+             f"{n} assessed answer{'s' if n != 1 else ''}.", "", FIXES[key].format(missing="the missing concepts")]
+    if key == "correctness" and missing:
+        lines.append(f"Concepts you missed most often: {', '.join(c for c, _ in missing.most_common(3))}.")
+    if len(gaps) > 1:
+        lines += ["", f"After that: **{gaps[1][1]}** (average {gaps[1][2]:.1f}/4)."]
+    return {"content": "\n".join(lines), "citations": _cite(cites[:4]),
+            "actions": [{"type": "start_session", "label": f"Drill {label}",
+                         "setup": {"mode": mode, "length": 3, "practice": "guided"}},
+                        {"type": "study_plan", "label": "Build a study plan"}]}
+
+
 def local_reply(action: str, text: str, turn_ref: str | None, context: dict[str, Any],
                 reports: list[tuple[Any, dict[str, Any]]]) -> dict[str, Any]:
     sources = collect_sources(context, reports)
+    if action == "ask":
+        intent = detect_intent(text)
+        if intent == "priority":
+            return _priority_reply(reports)
+        if intent:
+            action = intent
     if action in ("star_rewrite", "restructure", "explain"):
         found = _find_question(reports, turn_ref)
         if not found:
