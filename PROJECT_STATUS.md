@@ -2,13 +2,15 @@
 
 Hand-over document for the next developer or AI agent. The authoritative product spec is `NeuroCV-Master-Prompt.md`. Read that first, then this file.
 
-_Last updated: 2026-12-14_
+_Last updated: 2026-12-18_
 
 ## Summary
 
 All six milestones from the master prompt are implemented. The app runs end to end locally with zero cloud calls. Every automated check passes (see Verification).
 
-Nothing has been committed. The repository is `git init`'d with no commits, and nothing has been pushed, published or deployed. The owner decides when to commit.
+The code is in the owner's **private** GitHub repo `adityanayak18/NeuroCV` (branch `master`). Nothing has been published or deployed. Commit and push only when the owner asks.
+
+Since the milestones: dictation now works on-device in any modern browser through NeuroCV's own speech model (2026-12-18, see "Dictation" below).
 
 ## How to run
 
@@ -46,7 +48,9 @@ Nothing has been committed. The repository is `git init`'d with no commits, and 
   - `lib/api.ts`: the single API client.
   - `features/*`: pages.
   - `studio/`: the presence (sceneBus is a mutable store, so no React re-render per frame).
-  - `adapters/`: speech, mic level, vision worker + pure aggregation.
+  - `adapters/`: speech (browser TTS/recognition), mic level, vision worker + pure aggregation.
+  - `adapters/dictation/`: on-device dictation with NeuroCV's own model. `segmenter.ts` (pure pause detection), `modelEngine.ts` (mic capture via an inline AudioWorklet, 16 kHz resampling, worker lifecycle, cache status/removal), `speech.worker.ts` (Transformers.js + ONNX Runtime WASM), `protocol.ts`.
+  - `features/interview/DictationNotice.tsx`: `chooseEngine()` decides which recogniser dictation uses; the notice explains when none is available.
   - `lib/networkGuard.ts`: blocks cross-origin requests in the page and the worker.
 - **Data.** `%LOCALAPPDATA%\NeuroCV\neurocv.db` (overridable with `NEUROCV_DATA_DIR`). Browser local storage holds prefs, the draft backup and pending idempotency keys.
 
@@ -59,18 +63,21 @@ Nothing has been committed. The repository is `git init`'d with no commits, and 
 - **Idempotency keys** apply to session create, answer, skip, finish and coach messages. Draft revisions reject stale writes. A stale tab gets `409 STALE_TURN` and reloads.
 - **Session duration is active time**: the sum of finished turns' on-screen time, each capped at 20 min and bounded by the server's asked→answered interval. The timeline uses the same axis. Wall-clock time since creation is never used, so tabs left open for days don't inflate it.
 - **No runtime CDN.** Fonts, icons, WASM and the model are local. FastAPI's Swagger page is disabled because it loads from a CDN.
+- **Dictation engine order** (`chooseEngine`): the browser's own on-device recognition → NeuroCV's model (Moonshine Tiny, English) → the browser's online service only with strict local mode off **and** the explicit opt-in. Model audio stays in memory, is cut at pauses, transcribed in the worker and dropped. The model and its runtime are served by NeuroCV (`/models/moonshine-tiny-ONNX`, `/ort/`), remote model hubs are disabled in the worker, and the network guard runs there too.
+- **Cross-origin isolation is on** (`COOP: same-origin`, `COEP: require-corp`) so the speech model can use multi-threaded WASM. Every resource is same-origin; adding any cross-origin resource later would need CORP headers.
+- **Missing model/runtime files return 404**, not the app page (`ASSET_DIRS` in `main.py`), so the UI can tell "not installed" apart.
 - **MediaPipe telemetry is blocked.** `@mediapipe/tasks-vision` 1.3.0 contains a usage logger that POSTs to `https://odml.pa.googleapis.com/v1/log` every 60 s and on close. It is blocked by the CSP header and by `installNetworkGuard()` in both the page and the worker. `e2e/privacy.spec.ts` confirms the attempt is blocked and zero requests leave 127.0.0.1. Re-check this whenever MediaPipe is upgraded.
 
-## Verification (latest run, 2026-12-14, `scripts\check.ps1`)
+## Verification (latest run, 2026-12-18, `scripts\check.ps1`)
 
 | Check | Result |
 |---|---|
-| Backend tests — `pytest` | **355 passed**: scoring fixtures, bank coverage, sessions, idempotency, documents, migrations, providers/router, coach, deletion, CSP, active time |
+| Backend tests — `pytest` | **357 passed**: scoring fixtures, bank coverage, sessions, idempotency, documents, migrations, providers/router, coach, deletion, CSP, active time, cross-origin isolation, asset 404s |
 | Backend lint — `ruff check` | clean |
 | Frontend lint — `eslint .` | clean |
-| Frontend unit tests — `vitest run` | **36 passed** in 9 files: aggregation, Markdown safety, API errors, prefs, draft recovery and idempotent retry, coach retry, network guard, dictation gating and on-device speech download (2026-12-18) |
+| Frontend unit tests — `vitest run` | **44 passed** in 10 files: aggregation, Markdown safety, API errors, prefs, draft recovery and idempotent retry, coach retry, network guard, dictation engine choice and notices, browser speech-pack download (incl. timeout), pause segmenter |
 | Type-check (`tsc` app + node configs) and `vite build` | pass |
-| E2E — `playwright test` (installed Edge) | **6 passed, 2 skipped by design** (the full journey and the camera/privacy test run on the desktop project only) |
+| E2E — `playwright test` (installed Edge) | **7 passed, 3 skipped by design** (the full journey, the camera/privacy test and the dictation test run on the desktop project only) |
 
 The E2E coverage is:
 
@@ -78,6 +85,7 @@ The E2E coverage is:
 - **Overflow check:** five screens at 1440 and 360 px have no horizontal overflow.
 - **Error recovery:** a network failure on submit keeps the typed text and the retry succeeds.
 - **Privacy:** the synthetic-camera face pipeline runs on-device, MediaPipe's telemetry attempt is blocked, and zero off-device requests are made.
+- **Dictation:** a sentence spoken by Windows' offline voice is fed to Edge as a fake microphone (the browser's own recognition is removed to force the model). It is transcribed exactly into the answer box, submitted as `source: speech`, the model is cached in the browser, and zero off-device requests are made. Measured on this laptop: first use ready in ~10 s (download from the local server + WASM start + warm-up), ~3.6 s from cache when clicked immediately after a reload; text ~1 s after each pause. The interview page pre-loads a cached model in the background, so in normal use Dictate starts at once.
 
 The journey passed three consecutive runs during development.
 
@@ -96,17 +104,17 @@ Manual visual review in the in-app browser at 360 × 780, 768 × 1024 and ~800 p
 ## Known gaps / not verified
 
 1. **Real model providers are untested against live services.** No Ollama install and no Gemini key exist on this machine. Router, validation, consent and budgets are covered with fake providers only. The Gemini model names must be set by the owner after checking current docs.
-2. **Speech has not been exercised with a real microphone or voice in an automated test.** This covers dictation, TTS and the mic-level meter. The code paths compile and the gating logic is unit-level only. Locality detection relies on `SpeechRecognition.available({ processLocally: true })`, which is only present in recent Chromium. Elsewhere, recognition is treated as cloud and gated. When the browser reports the on-device pack as `downloadable` and exposes `SpeechRecognition.install()` (Chrome 139+), the Dictate notice and Device check offer **Download on-device speech** (`features/interview/DictationNotice.tsx`). Otherwise the notice explains the block and links to `/settings#s-privacy`, which offers a way back to the interview. The real Chrome download has not been exercised; only a mocked `install()` is tested.
+2. **Dictation is verified with synthetic speech only, not a real microphone or human voice.** The model path is tested end to end with a clean computer voice; accuracy with accents, background noise or fast speech is untested. Moonshine Tiny is English only. Not yet tried on a phone (speed on low-end devices unknown) or in Firefox/Safari. The browser's own on-device recognition and its speech-pack download (`SpeechRecognition.install()`, Chrome 139+, now with a 5-minute timeout) are tested with mocks only. TTS and the mic meter are also unverified with real devices.
 3. **The face pipeline is verified with Chromium's synthetic camera (no face) only.** It has not been tried with a real face or webcam on the RTX 2050 machine. Calibration and the face-present ratios have unit tests (`aggregate.test.ts`).
 4. **FPS on the target RTX 2050 laptop has not been measured.** The in-app browser rendered the 3D scene smoothly by eye. Settings → Diagnostics shows the real measured FPS when the interview room has been opened in the same visit.
 5. **No service worker.** Offline use works because everything is served by the local backend, but the app isn't installable as a standalone PWA without the server running. A manifest and icons exist.
 6. **Print / Save as PDF** uses print CSS (`details` are force-opened before printing) and has not been inspected visually.
 7. **Profiles are local separators, not accounts.** There is no authentication by design (single-user local app).
-8. **The repository has no commits.** `desktop.ini` (OneDrive) is git-ignored.
+8. **Deployment is not set up.** A deployed site must use HTTPS (browsers only allow the microphone on secure origins), keep the COOP/COEP headers, and serve `/models/` and `/ort/` (~45 MB). `desktop.ini` (OneDrive) is git-ignored.
 
 ## Suggested next steps
 
 - Try a real session with a microphone and webcam, then check Settings → Diagnostics for the measured FPS.
 - If wanted, configure Ollama with a small model and run an "Enhance with optional model" review and a coach question.
 - Decide on the Android engine strategy (ANDROID_ROADMAP.md recommends porting the engine to TypeScript with parity fixtures).
-- Make a first commit once reviewed.
+- Try dictation with a real microphone, including on a phone; if accuracy is weak, consider Moonshine Base (~64 MB, slower) as an option.
