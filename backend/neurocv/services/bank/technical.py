@@ -247,6 +247,58 @@ AIML = [
       "Build a representative evaluation set, define criteria such as faithfulness and coverage, combine human review with automated checks, "
       "and monitor production feedback, paying special attention to hallucinated details.",
       probes=[("Quality criteria", "How would you specifically detect hallucinated facts in a summary?")]),
+    q("ml-t-regularization", "aiml", T, 2,
+      "What is regularization? Compare L1 and L2 and explain when you would use each.",
+      [("Purpose: reduce overfitting", "overfit|generaliz|generalis|variance|complexity"),
+       ("Penalty on weights", "penalty|penalise|penalize|large weights|weight size|loss function"),
+       ("L1 gives sparsity", "l1|lasso|sparse|sparsity|exactly zero|feature selection"),
+       ("L2 shrinks weights", "l2|ridge|weight decay|shrink|small weights"),
+       ("Tuning the strength", "lambda|alpha|strength|cross-validation|validation set|tune")],
+      ["What problem is regularization trying to solve?", "What does each penalty do to unimportant weights?"],
+      "Regularization reduces overfitting by adding a penalty on large weights to the loss function, trading a little bias for lower variance "
+      "so the model generalizes better. L1 (lasso) adds the absolute weights and pushes many to exactly zero, giving sparsity and built-in "
+      "feature selection. L2 (ridge, or weight decay) adds squared weights and shrinks them smoothly, which helps with correlated features. "
+      "Tune the strength, lambda or alpha, on a validation set or with cross-validation.",
+      probes=[("L1 gives sparsity", "Why does L1 produce exactly-zero weights while L2 usually doesn't?")]),
+    q("ml-t-loss-not-decreasing", "aiml", T, 3,
+      "Your neural network's training loss is not going down. How do you debug it?",
+      [("Check data and labels", "label|data pipeline|shuffle|normaliz|normalis|preprocess|wrong data"),
+       ("Overfit a tiny batch", "small batch|tiny subset|overfit a single|few examples|sanity check"),
+       ("Learning rate", "learning rate|too high|too low|lr"),
+       ("Gradients", "gradient|vanishing|exploding|nan|clipping"),
+       ("Model and loss setup", "loss function|activation|initiali|architecture|bug|softmax")],
+      ["What is the simplest test that the model can learn at all?", "Which single hyperparameter breaks training most often?"],
+      "First check the data: labels match inputs, the pipeline shuffles correctly and inputs are normalized. Then try to overfit a tiny subset "
+      "of a few examples; if the model can't, there is a bug in the model or loss function. Sweep the learning rate, since too high diverges and "
+      "too low barely moves. Inspect gradients for vanishing or exploding values or NaN, and use clipping if needed. Finally check the "
+      "architecture, activation, initialization and that the loss matches the output, for example softmax with cross-entropy.",
+      probes=[("Overfit a tiny batch", "Why is overfitting a single batch such a useful first test?")]),
+    q("ml-t-rag-hallucination", "aiml", T, 3,
+      "A retrieval-augmented (RAG) chatbot sometimes makes up answers. How would you find the cause and reduce it?",
+      [("Retrieval quality", "retriev|recall|chunk|embedding|search|relevant documents"),
+       ("Grounding instructions", "only use the context|grounded|ground|say i don't know|refuse|cite"),
+       ("Citations and checks", "citation|source|verify|check the answer|faithful"),
+       ("Evaluation set", "evaluation|eval set|test set|labelled questions|metrics|benchmark"),
+       ("Monitoring in production", "monitor|feedback|log|thumbs|production")],
+      ["Is the right information reaching the model at all?", "How would you measure improvement rather than guess?"],
+      "Split the problem: check retrieval first, measuring recall of the relevant documents on an evaluation set, and tune chunk size, the "
+      "embedding model and hybrid search. Then make generation grounded: instruct the model to only use the context and say I don't know "
+      "otherwise, and require a citation for each claim. Add an automatic check that the answer is faithful to the cited source. Track these "
+      "metrics on a labelled eval set before and after each change, and monitor production with user feedback and logs.",
+      probes=[("Retrieval quality", "How do you tell whether a wrong answer came from retrieval or from generation?")]),
+    q("ml-t-embeddings", "aiml", T, 2,
+      "What are embeddings, and how would you use them to build semantic search?",
+      [("Dense vectors", "vector|dense|numbers|representation"),
+       ("Similar meaning is close", "similar meaning|close together|nearby|semantic"),
+       ("Similarity measure", "cosine|dot product|distance|similarity"),
+       ("Indexing documents", "index|vector database|precompute|store the vectors|chunk"),
+       ("Approximate nearest neighbour", "nearest neighbo|ann|faiss|hnsw|approximate")],
+      ["How would you turn text into something you can compare?", "What happens when you have millions of documents?"],
+      "An embedding is a dense vector representation where items with similar meaning sit close together. For semantic search, chunk the "
+      "documents, precompute their embeddings and store the vectors in an index or vector database. At query time embed the query and rank "
+      "documents by cosine similarity or dot product. With millions of vectors use approximate nearest neighbour search such as HNSW or FAISS, "
+      "trading a little recall for speed.",
+      mis=[("embeddings are just one-hot|embedding is a one-hot", "One-hot vectors don't capture meaning; embeddings are learned dense vectors.")]),
 ]
 
 DS = [

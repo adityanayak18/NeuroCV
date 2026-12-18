@@ -77,8 +77,14 @@ def test_back_to_back_sessions_do_not_repeat_questions() -> None:
     assert max(firsts.count(q) for q in firsts) <= 3
 
 
-@pytest.mark.parametrize("qid", [x.id for x in bank.fundamentals.ALL])
-def test_fundamentals_reference_answers_hit_every_concept(qid: str) -> None:
+# Questions added from bank 2026.12.2 on must have keywords that recognise their own model answer.
+CHECKED = [x.id for x in bank.fundamentals.ALL] + [
+    "ml-t-regularization", "ml-t-loss-not-decreasing", "ml-t-rag-hallucination", "ml-t-embeddings",
+]
+
+
+@pytest.mark.parametrize("qid", CHECKED)
+def test_reference_answers_hit_every_concept(qid: str) -> None:
     # The keywords must recognise the question's own model answer, or real answers would be under-credited.
     from neurocv.services.scoring import evaluate
     qq = bank.ALL_QUESTIONS[qid]
@@ -87,8 +93,8 @@ def test_fundamentals_reference_answers_hit_every_concept(qid: str) -> None:
     assert ev.status == "assessed" and not ev.misconceptions
 
 
-@pytest.mark.parametrize("qid", [x.id for x in bank.fundamentals.ALL])
-def test_fundamentals_vague_answers_stay_low(qid: str) -> None:
+@pytest.mark.parametrize("qid", CHECKED)
+def test_vague_answers_stay_low(qid: str) -> None:
     from neurocv.services.scoring import evaluate
     ev = evaluate(bank.ALL_QUESTIONS[qid], "I have used this in a project and it worked well for our team. It is important to know.")
     assert len(ev.concepts_hit) <= 1 and ev.score < 30
