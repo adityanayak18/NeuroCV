@@ -104,3 +104,12 @@ def test_vague_answers_stay_low(qid: str) -> None:
     from neurocv.services.scoring import evaluate
     ev = evaluate(bank.ALL_QUESTIONS[qid], "I have used this in a project and it worked well for our team. It is important to know.")
     assert len(ev.concepts_hit) <= 1 and ev.score < 30
+
+
+def test_question_bank_doc_is_up_to_date() -> None:
+    from pathlib import Path
+
+    from neurocv.services.bank.catalogue import render
+    doc = Path(__file__).resolve().parents[2] / "docs" / "QUESTION_BANK.md"
+    assert doc.read_text(encoding="utf-8") == render(), (
+        "Regenerate: cd backend; python -m neurocv.services.bank.catalogue > ../docs/QUESTION_BANK.md")
