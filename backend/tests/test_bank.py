@@ -92,6 +92,9 @@ CHECKED = [x.id for x in bank.fundamentals.ALL] + [
     "swe-t-process-thread",
     "swe-t-sql-index",
     "swe-t-rest-idempotency",
+    # older questions that pass since singular and plural share a stem
+    "ds-d-experiment-platform", "ds-t-sampling-bias", "gen-d-sustainability", "gen-t-explain-complex", "hr-t-learning",
+    "hr-t-onboarding", "ml-d-moderation", "pm-d-reduce-noshows", "pm-t-roadmap", "swe-d-notifications",
 ]
 
 
