@@ -6,7 +6,8 @@ import { useInterview } from './useInterview'
 import { Stage } from '../../studio/Stage'
 import { acknowledge, sceneBus, setMicLevel, setSceneState } from '../../studio/sceneBus'
 import { speak, startDictation, stopSpeaking, type DictationHandle } from '../../adapters/speech'
-import { DictationNotice, dictationAllowed as canDictate, useSpeechLocality } from './DictationNotice'
+import { disposeModel, loadModel, modelCached, startModelDictation } from '../../adapters/dictation/modelEngine'
+import { chooseEngine, DictationNotice, useSpeechLocality } from './DictationNotice'
 import { classifyMediaError, MEDIA_MESSAGES, startMicMeter, type MicMeter } from '../../adapters/audioLevel'
 import { useVision } from '../../adapters/vision/useVision'
 import { usePrefs } from '../../lib/prefs'
@@ -15,6 +16,14 @@ import { duration, words } from '../../lib/format'
 import type { Evaluation, Turn } from '../../lib/types'
 import { Alert, Badge, Button } from '../../components/ui'
 import { ConfirmDialog, useToast } from '../../components/overlays'
+
+const DICTATION_ERRORS: Record<string, string> = {
+  'not-allowed': MEDIA_MESSAGES.denied,
+  'audio-capture': MEDIA_MESSAGES['not-found'],
+  'no-speech': 'No speech detected. Try again or keep typing.',
+  model: 'On-device speech couldn’t start. Reload the page and try again, or keep typing.',
+  transcribe: 'Part of your dictation couldn’t be transcribed. Your text is kept.',
+}
 
 function SaveIndicator({ state }: { state: string }) {
   const map: Record<string, [string, string]> = {
@@ -68,7 +77,13 @@ export default function InterviewPage() {
   const speechMs = useRef(0)
   const spokenWords = useRef(0)
   const typed = useRef(false)
-  const dictationAllowed = canDictate(locality, prefs)
+  const [preparing, setPreparing] = useState<number | null>(null) // model download/load progress, 0–100
+  const engine = chooseEngine(locality, speech.model, prefs)
+  const dictationAllowed = engine !== null
+  // Latest answer text, including dictated text not yet rendered (several utterances can land in one frame).
+  const textNow = useRef(iv.text)
+  textNow.current = iv.text
+  const setAnswer = (v: string) => { textNow.current = v; iv.setText(v) }
 
   const stopMedia = useCallback(() => {
     dict.current?.abort()
@@ -80,36 +95,62 @@ export default function InterviewPage() {
     setMicLevel(0)
   }, [])
 
+  const mounted = useRef(true)
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; disposeModel() } }, []) // free the model's memory on leave
+
+  // If the model is already in this browser's cache, warm it up in the background so Dictate starts at once.
+  // A first-time download only happens when the user asks for dictation.
+  useEffect(() => {
+    if (engine !== 'model') return
+    let cancelled = false
+    void modelCached().then((c) => { if (c && !cancelled) loadModel().catch(() => undefined) })
+    return () => { cancelled = true }
+  }, [engine])
+
   const toggleDictation = async () => {
+    if (preparing !== null) return
     if (dictating) { dict.current?.stop(); meter.current?.stop(); meter.current = null; setDictating(false); setSceneState('idle'); return }
     setMicError('')
-    if (!dictationAllowed) { setDictateHelp((v) => !v); return }
+    if (!engine) { setDictateHelp((v) => !v); return }
     setDictateHelp(false)
-    try {
-      meter.current = await startMicMeter(setMicLevel, () => { stopMedia(); setMicError(MEDIA_MESSAGES['not-found']) })
-    } catch (e) {
-      setMicError(MEDIA_MESSAGES[classifyMediaError(e)])
-      return
-    }
-    stopSpeaking()
-    const h = startDictation(locality ?? 'unsupported', {
-      onText: (fin, int) => {
+    const events = {
+      onText: (fin: string, int: string) => {
         setInterim(int)
         if (fin) {
           spokenWords.current += words(fin)
-          const cur = textRef.current?.value ?? ''
-          iv.setText((cur && !cur.endsWith(' ') ? cur + ' ' : cur) + fin.trim())
+          const cur = textNow.current
+          setAnswer((cur && !cur.endsWith(' ') ? cur + ' ' : cur) + fin.trim())
         }
       },
-      onState: (st, detail) => {
-        if (st === 'error') {
-          setMicError(detail === 'not-allowed' ? MEDIA_MESSAGES.denied : detail === 'no-speech' ? 'No speech detected. Try again or keep typing.' : 'Dictation stopped. Your text is kept.')
-        }
+      onState: (st: 'listening' | 'stopped' | 'error', detail?: string) => {
+        if (st === 'error') setMicError(DICTATION_ERRORS[detail ?? ''] ?? 'Dictation stopped. Your text is kept.')
         if (st !== 'listening') { meter.current?.stop(); meter.current = null; setDictating(false); setInterim(''); setSceneState('idle') }
       },
-      onTiming: (ms) => { speechMs.current = ms },
-    })
-    if (h) { dict.current = h; setDictating(true); setSceneState('listening') } else { meter.current?.stop(); meter.current = null }
+      onTiming: (ms: number) => { speechMs.current = ms },
+    }
+    let h: DictationHandle | null
+    if (engine === 'model') {
+      setPreparing(0)
+      try {
+        h = await startModelDictation({ ...events, onProgress: (p) => setPreparing(Math.round((p.loaded / p.total) * 100)) })
+      } finally {
+        setPreparing(null)
+      }
+      if (!h || !mounted.current) { h?.abort(); return }
+    } else {
+      stopSpeaking()
+      h = startDictation(locality ?? 'unsupported', events)
+      if (!h) return
+    }
+    dict.current = h
+    setDictating(true)
+    setSceneState('listening')
+    try {
+      // Level meter for the interviewer's listening animation only; dictation works without it.
+      meter.current = await startMicMeter(setMicLevel, () => { stopMedia(); setMicError(MEDIA_MESSAGES['not-found']) })
+    } catch (e) {
+      if (engine !== 'model') { stopMedia(); setMicError(MEDIA_MESSAGES[classifyMediaError(e)]) }
+    }
   }
 
   // ---------------------------------------------------------------- camera
@@ -172,14 +213,19 @@ export default function InterviewPage() {
 
   // ---------------------------------------------------------------- actions
   const onSubmit = async () => {
-    if (!current || !iv.text.trim()) { textRef.current?.focus(); setAnnounce('Write an answer first, or use Skip.'); return }
-    dict.current?.stop()
+    if (dict.current?.finish) {
+      setAnnounce('Finishing transcription…')
+      await dict.current.finish()
+    } else dict.current?.stop()
+    dict.current = null
+    const finalText = textNow.current
+    if (!current || !finalText.trim()) { textRef.current?.focus(); setAnnounce('Write an answer first, or use Skip.'); return }
     setSceneState('thinking')
     const turnId = current.id
     await uploadTelemetry(turnId)
     const source = spokenWords.current > 0 ? (typed.current ? 'mixed' : 'speech') : 'typed'
     const s = await iv.submit({ source, speech_ms: speechMs.current || null, spoken_words: spokenWords.current || null,
-      elapsed_ms: Math.round(performance.now() - turnShownAt.current) })
+      elapsed_ms: Math.round(performance.now() - turnShownAt.current) }, finalText)
     if (s) {
       acknowledge()
       setSceneState('feedback')
@@ -337,9 +383,11 @@ export default function InterviewPage() {
               )}
               <Button size="sm" variant="ghost" aria-pressed={prefs.voiceOutput} onClick={() => { if (prefs.voiceOutput) stopSpeaking(); setPrefs({ voiceOutput: !prefs.voiceOutput }) }}
                 icon={prefs.voiceOutput ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}>Voice</Button>
-              <Button size="sm" variant="ghost" onClick={toggleDictation}
+              <Button size="sm" variant="ghost" onClick={toggleDictation} busy={preparing !== null}
                 {...(dictationAllowed ? { 'aria-pressed': dictating } : { 'aria-expanded': dictateHelp, 'aria-controls': 'dictation-help', className: 'opacity-70' })}
-                icon={dictating ? <MicOff className="size-4" /> : <Mic className="size-4" />}>{dictating ? 'Stop dictation' : dictationAllowed || locality === null ? 'Dictate' : 'Dictate (off)'}</Button>
+                icon={dictating ? <MicOff className="size-4" /> : <Mic className="size-4" />}>
+                {preparing !== null ? `Preparing speech${preparing ? ` ${preparing}%` : '…'}` : dictating ? 'Stop dictation' : dictationAllowed || !speech.checked ? 'Dictate' : 'Dictate (off)'}
+              </Button>
               <Button size="sm" variant="ghost" aria-pressed={camOn} onClick={() => setCamOn((c) => !c)}
                 icon={camOn ? <CameraOff className="size-4" /> : <Camera className="size-4" />}>{camOn ? 'Camera off' : 'Camera'}</Button>
               {dictating && <Badge tone="violet"><span className="size-1.5 animate-pulse rounded-full bg-violet" aria-hidden />Listening</Badge>}
@@ -347,7 +395,7 @@ export default function InterviewPage() {
               {camOn && !presenceConsent && vision.status === 'running' && <span className="text-xs text-muted">Preview only — summaries aren’t saved without consent.</span>}
             </div>
             {dictateHelp && !dictationAllowed && (
-              <DictationNotice id="dictation-help" locality={locality} prefs={prefs} installing={speech.installing} installError={speech.installError} onInstall={() => void speech.install()} />
+              <DictationNotice id="dictation-help" locality={locality} model={speech.model} prefs={prefs} installing={speech.installing} installError={speech.installError} onInstall={() => void speech.install()} />
             )}
             {camOn && (
               <div className="relative h-24 w-32 overflow-hidden rounded-lg bg-black" aria-label="Camera preview">
@@ -360,7 +408,7 @@ export default function InterviewPage() {
               id="answer-text"
               ref={textRef}
               value={iv.text}
-              onChange={(e) => { typed.current = true; iv.setText(e.target.value) }}
+              onChange={(e) => { typed.current = true; setAnswer(e.target.value) }}
               onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void onSubmit() } }}
               maxLength={maxChars}
               rows={4}

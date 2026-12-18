@@ -86,7 +86,7 @@ export function useInterview(id: string) {
     if (err.code === 'STALE_TURN' || err.code === 'SESSION_COMPLETED' || err.code === 'SESSION_PAUSED') await load()
   }, [load])
 
-  const submit = useCallback(async (meta?: { speech_ms?: number | null; spoken_words?: number | null; source: 'typed' | 'speech' | 'mixed'; elapsed_ms?: number }) => {
+  const submit = useCallback(async (meta?: { speech_ms?: number | null; spoken_words?: number | null; source: 'typed' | 'speech' | 'mixed'; elapsed_ms?: number }, finalText?: string) => {
     if (!current || busy) return null
     clearTimeout(timer.current)
     setBusy('submit')
@@ -95,7 +95,7 @@ export function useInterview(id: string) {
     writeStore(submitKey(current.id), key)
     try {
       const s = await api.answer(id, current.id, {
-        text, idempotency_key: key, elapsed_ms: meta?.elapsed_ms,
+        text: finalText ?? text, idempotency_key: key, elapsed_ms: meta?.elapsed_ms,
         speech: meta ? { source: meta.source, speech_ms: meta.speech_ms ?? null, spoken_words: meta.spoken_words ?? null } : undefined,
       })
       removeStore(draftKey(current.id))

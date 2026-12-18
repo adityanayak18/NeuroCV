@@ -1,18 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Camera, Mic, Volume2 } from 'lucide-react'
 import { classifyMediaError, MEDIA_MESSAGES, startMicMeter, type MicMeter } from '../../adapters/audioLevel'
-import { localVoices, speak, synthesisSupported, type RecognitionLocality } from '../../adapters/speech'
-import { DictationNotice, useSpeechLocality } from '../interview/DictationNotice'
+import { localVoices, speak, synthesisSupported } from '../../adapters/speech'
+import { chooseEngine, DictationNotice, ENGINE_TEXT, useSpeechLocality } from '../interview/DictationNotice'
 import { useVision } from '../../adapters/vision/useVision'
 import { usePrefs } from '../../lib/prefs'
 import { Alert, Badge, Button, Toggle } from '../../components/ui'
-
-const LOCALITY_TEXT: Record<RecognitionLocality, string> = {
-  'on-device': 'On-device speech recognition is available in this browser.',
-  'on-device-downloadable': 'On-device recognition can be enabled by your browser after a language-pack download.',
-  cloud: 'This browser’s speech recognition sends audio to its vendor’s cloud service. It stays off unless you opt in.',
-  unsupported: 'Speech recognition is not supported in this browser. Typing always works.',
-}
 
 /** Optional checks. Every device stops when this panel closes. */
 export function DeviceCheck() {
@@ -24,6 +17,7 @@ export function DeviceCheck() {
   const [cam, setCam] = useState(false)
   const [mesh, setMesh] = useState(true)
   const speech = useSpeechLocality()
+  const engine = chooseEngine(speech.locality, speech.model, prefs)
   const [voiceMsg, setVoiceMsg] = useState('')
   const video = useRef<HTMLVideoElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -58,8 +52,8 @@ export function DeviceCheck() {
         </div>
         <Button size="sm" className="mt-3" onClick={toggleMic}>{mic === 'on' ? 'Stop test' : 'Test microphone'}</Button>
         {mic === 'error' && <p className="mt-2 text-xs text-danger">{micErr}</p>}
-        {speech.locality && <p className="mt-3 text-xs text-muted">{LOCALITY_TEXT[speech.locality]}</p>}
-        <div className="mt-2"><DictationNotice locality={speech.locality} prefs={prefs} installing={speech.installing} installError={speech.installError} onInstall={() => void speech.install()} /></div>
+        {engine && <p className="mt-3 text-xs text-muted">{ENGINE_TEXT[engine]}</p>}
+        <div className="mt-2"><DictationNotice locality={speech.locality} model={speech.model} prefs={prefs} installing={speech.installing} installError={speech.installError} onInstall={() => void speech.install()} /></div>
       </div>
 
       <div className="rounded-xl border border-line p-4">
