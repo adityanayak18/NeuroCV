@@ -70,6 +70,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # The browser may only talk to this local server. This also stops third-party library telemetry
         # (e.g. MediaPipe's built-in usage logger) in the page and in workers.
         response.headers.setdefault("Content-Security-Policy", CSP)
+        # Cross-origin isolation: everything is same-origin anyway, and it lets the on-device speech model
+        # use multi-threaded WebAssembly (SharedArrayBuffer).
+        response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+        response.headers.setdefault("Cross-Origin-Embedder-Policy", "require-corp")
         if request.url.path.startswith(API):
             response.headers.setdefault("Cache-Control", "no-store")
         return response
