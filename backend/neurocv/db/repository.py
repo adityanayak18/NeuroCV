@@ -88,15 +88,21 @@ async def turn_by_answer_idem(db: AsyncSession, key: str) -> QuestionTurn | None
     return (await db.execute(select(QuestionTurn).where(QuestionTurn.answer_idempotency_key == key))).scalar_one_or_none()
 
 
-async def recent_question_ids(db: AsyncSession, profile_id: str, limit_sessions: int = 5) -> set[str]:
+async def recent_question_ids(db: AsyncSession, profile_id: str, limit_sessions: int = 5) -> dict[str, int]:
+    """Question ids from the profile's latest sessions, mapped to how many sessions ago each was last asked
+    (0 = the most recent session)."""
     ids = (await db.execute(
         select(InterviewSession.id).where(InterviewSession.profile_id == profile_id)
         .order_by(InterviewSession.created_at.desc()).limit(limit_sessions)
     )).scalars().all()
     if not ids:
-        return set()
-    rows = await db.execute(select(QuestionTurn.question_id).where(QuestionTurn.session_id.in_(ids)))
-    return set(rows.scalars())
+        return {}
+    age = {sid: i for i, sid in enumerate(ids)}
+    rows = await db.execute(select(QuestionTurn.session_id, QuestionTurn.question_id).where(QuestionTurn.session_id.in_(ids)))
+    out: dict[str, int] = {}
+    for sid, qid in rows.all():
+        out[qid] = min(out.get(qid, age[sid]), age[sid])
+    return out
 
 
 async def report_for(db: AsyncSession, session_id: str) -> Report | None:

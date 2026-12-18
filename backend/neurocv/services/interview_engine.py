@@ -4,6 +4,7 @@ answers, skips, hints, drafts, pause/resume and finishing."""
 from __future__ import annotations
 
 import random
+from collections.abc import Mapping
 from datetime import datetime
 from typing import Any
 
@@ -40,18 +41,30 @@ def target_difficulty(cfg: SessionConfig) -> float:
     return max(1.0, min(3.0, SENIORITY_TARGET[cfg.seniority] + DIFF_SHIFT[cfg.difficulty]))
 
 
-def _pick(pool: list[Question], n: int, target: float, recent: set[str], used: set[str], rng: random.Random) -> list[Question]:
+RECENT_WINDOW = 5
+
+
+def _recency_penalty(qid: str, recent: Mapping[str, int] | set[str]) -> float:
+    """Questions from the last session are pushed back hardest; older ones less, so small pools still rotate."""
+    if qid not in recent:
+        return 0.0
+    age = recent[qid] if isinstance(recent, Mapping) else 0
+    return 3.0 - 2.0 * min(age, RECENT_WINDOW - 1) / (RECENT_WINDOW - 1)
+
+
+def _pick(pool: list[Question], n: int, target: float, recent: Mapping[str, int] | set[str], used: set[str],
+          rng: random.Random) -> list[Question]:
     scored = []
     for qq in pool:
         if qq.id in used:
             continue
-        penalty = abs(qq.difficulty - target) + (1.5 if qq.id in recent else 0.0)
+        penalty = abs(qq.difficulty - target) + _recency_penalty(qq.id, recent)
         scored.append((penalty + rng.random() * 0.9, qq.id, qq))
     scored.sort(key=lambda t: (t[0], t[1]))
     return [t[2] for t in scored[:n]]
 
 
-def select_questions(cfg: SessionConfig, context: dict[str, Any] | None, recent: set[str], seed: str) -> list[dict[str, Any]]:
+def select_questions(cfg: SessionConfig, context: dict[str, Any] | None, recent: Mapping[str, int] | set[str], seed: str) -> list[dict[str, Any]]:
     rng = random.Random(seed)
     target = target_difficulty(cfg)
     modes = bank.mixed_modes(cfg.length) if cfg.mode == "mixed" else [cfg.mode] * cfg.length
@@ -233,7 +246,7 @@ async def create_session(db: AsyncSession, profile_id: str, body: CreateSession)
         return existing
     profile = await repo.get_profile(db, profile_id)
     context = profile.context_json if body.config.use_context else None
-    recent = await repo.recent_question_ids(db, profile_id, limit_sessions=5)
+    recent = await repo.recent_question_ids(db, profile_id, limit_sessions=RECENT_WINDOW)
     sid = new_id("ses")
     order = select_questions(body.config, context, recent, seed=sid)
     now = utcnow()
