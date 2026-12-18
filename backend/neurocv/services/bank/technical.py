@@ -81,10 +81,11 @@ SWE = [
       [("Merge commit", "merge commit|preserves history|two parents|combine branches"),
        ("Rebase rewrites history", "rewrite|replay|linear history|new commits|moves commits"),
        ("Shared branch caution", "shared branch|public branch|force push|others have pulled|collaborat"),
-       ("Conflict resolution", "conflict|resolve")],
+       ("Conflict resolution", "conflict|resolve|fix up|same lines")],
       ["What does the history look like after each?", "What happens to teammates if you rewrite commits they already have?"],
       "Merge combines histories with a merge commit and preserves what happened; rebase replays commits to create a linear history but "
-      "rewrites commits, so it should be avoided on shared branches.",
+      "rewrites commits, so it should be avoided on shared branches. Both can hit conflicts when the same lines changed: a merge resolves "
+      "them once, while a rebase may stop at each replayed commit. Rebase your own local branch to tidy it; merge shared branches.",
       mis=[("rebase is always better|never use merge", "Neither is always better; rebasing shared history disrupts collaborators.")]),
     q("swe-t-caching", "swe", T, 2,
       "Where would you add caching in a web application, and how do you keep cached data correct?",
