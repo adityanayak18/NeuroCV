@@ -88,6 +88,8 @@ STOP = set(
 
 def _stem(w: str) -> str:
     w = w.replace("'", "")
+    if w.endswith("ivity") and len(w) > 8:  # selectivity → selective, so it meets "selective"
+        w = w[:-5] + "ive"
     for suf in ("ization", "isation", "ations", "ation", "ingly", "ing", "edly", "ed", "ies", "es", "ly", "s"):
         if len(w) > len(suf) + 2 and w.endswith(suf):
             return w[: -len(suf)]
@@ -125,9 +127,19 @@ class Match:
     sentence_index: int | None = None
 
 
+def _sentence_of(i: int, sent_bounds: list[int]) -> int | None:
+    return next((k for k, b in enumerate(sent_bounds) if i < b), None)
+
+
+def _negated_before(i: int, answer_stems: list[str]) -> bool:
+    window = answer_stems[max(0, i - 3): i]
+    return any(w in _NEG or w in {"dont", "doesnt", "isnt", "cant"} for w in window)
+
+
 def _find_phrase(phrase: str, answer_stems: list[str], sent_bounds: list[int]) -> Match:
     """Find a phrase in stemmed tokens. Prefix match on the last token (``synchroni``)
-    is allowed for phrases authored as stems."""
+    is allowed for phrases authored as stems. Two- and three-word phrases also match in any order
+    within a short span of one sentence ("faster lookups" ~ "makes lookups faster")."""
     p = stems(phrase)
     if not p:
         return Match(False)
@@ -136,14 +148,16 @@ def _find_phrase(phrase: str, answer_stems: list[str], sent_bounds: list[int]) -
         ok = all(answer_stems[i + j] == p[j] for j in range(n - 1))
         last = answer_stems[i + n - 1]
         if ok and (last == p[-1] or (len(p[-1]) >= 5 and last.startswith(p[-1]))):
-            window = answer_stems[max(0, i - 3): i]
-            neg = any(w in _NEG or w in {"dont", "doesnt", "isnt", "cant"} for w in window)
-            sent_idx = None
-            for k, b in enumerate(sent_bounds):
-                if i < b:
-                    sent_idx = k
-                    break
-            return Match(True, neg, sent_idx)
+            return Match(True, _negated_before(i, answer_stems), _sentence_of(i, sent_bounds))
+    if 2 <= n <= 3:
+        span = n + 2
+        for i in range(len(answer_stems)):
+            window = answer_stems[i: i + span]
+            if window[0] not in p or _sentence_of(i, sent_bounds) != _sentence_of(min(i + span, len(answer_stems)) - 1, sent_bounds):
+                continue
+            pool = list(window)
+            if all(w in pool and not pool.remove(w) for w in p):  # every phrase word, each used once
+                return Match(True, _negated_before(i, answer_stems), _sentence_of(i, sent_bounds))
     return Match(False)
 
 

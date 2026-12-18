@@ -134,3 +134,16 @@ def test_non_english_and_too_short_answers_are_not_called_skipped() -> None:
     assert short.status == "empty" and "too short" in short.gap
     summary = session_score([hindi.to_dict(), short.to_dict(), evaluate(HASH, None, skipped=True).to_dict()], 3)
     assert summary["skipped"] == 1 and summary["unassessed"] == 2 and summary["assessed"] == 0
+
+
+def test_concepts_match_in_natural_word_order() -> None:
+    idx = ALL_QUESTIONS["swe-t-sql-index"]
+    e = evaluate(idx, "An index makes lookups faster because the database can avoid scanning everything. "
+                      "It works best on selective columns, but it slows down writes and costs disk space.")
+    assert {"Faster lookups", "Selectivity"} <= set(e.concepts_hit)
+
+
+def test_reordered_words_must_stay_close_and_in_one_sentence() -> None:
+    idx = ALL_QUESTIONS["swe-t-sql-index"]
+    e = evaluate(idx, "Lookups are what this is about. The cache is faster than the disk, and the table has many rows.")
+    assert "Faster lookups" not in e.concepts_hit
