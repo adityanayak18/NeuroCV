@@ -143,15 +143,37 @@ def find_projects(text: str) -> list[dict[str, str]]:
     return projects
 
 
+_REQ_LEAD = re.compile(r"^.*?\b(?:requirements?|qualifications?|you(?:'ll)? (?:need|have|bring)|we(?:'re)? looking for)\s*:\s*",
+                       re.IGNORECASE)
+
+
+def _requirement_pieces(raw: str) -> list[tuple[str, bool]]:
+    """Split one line into candidate requirements. Bulleted lines stay whole; prose is split into sentences and
+    comma-separated lists so "Requirements: 2+ years with Python, PostgreSQL, ..." becomes separate items."""
+    line = _BULLET.sub("", raw.strip())
+    if _BULLET.match(raw) or len(line) <= 90:
+        lead = _REQ_LEAD.match(line)
+        return [(line[lead.end():] if lead else line, bool(_BULLET.match(raw) or lead))]
+    out: list[tuple[str, bool]] = []
+    for sentence in re.split(r"(?<=[.;])\s+", line):
+        lead = _REQ_LEAD.match(sentence)
+        body = sentence[lead.end():] if lead else sentence
+        items = [x.strip() for x in body.split(",")] if body.count(",") >= 1 and (lead or len(body) > 90) else [body]
+        out += [(x, bool(lead)) for x in items]
+    return out
+
+
 def find_requirements(text: str) -> list[str]:
-    reqs = []
+    reqs: list[str] = []
     for raw in text.splitlines():
-        line = _BULLET.sub("", raw.strip())
-        if 12 <= len(line) <= 200 and (_BULLET.match(raw) or _REQ_HINT.search(line)) and not _INJECTION.search(line):
-            reqs.append(line.rstrip(".;"))
+        for piece, listed in _requirement_pieces(raw):
+            piece = re.sub(r"^(?:and|or)\s+", "", piece.strip(), flags=re.IGNORECASE).rstrip(".;")
+            if 6 <= len(piece) <= 200 and (listed or _REQ_HINT.search(piece)) and not _INJECTION.search(piece) \
+                    and piece not in reqs:
+                reqs.append(piece)
         if len(reqs) >= 20:
             break
-    return reqs
+    return reqs[:20]
 
 
 def analyse(text: str, kind: str) -> dict[str, Any]:

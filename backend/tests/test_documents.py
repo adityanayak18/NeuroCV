@@ -99,3 +99,23 @@ def test_confirmed_context_roundtrip(client: TestClient) -> None:
     s = client.post("/api/v1/sessions", json={"config": {"role": "software_engineering", "mode": "behavioral", "length": 3,
                                                           "use_context": True}, "idempotency_key": "ctx-00000001"}).json()
     assert any(t["question_id"].startswith("ctx-") for t in s["turns"])
+
+
+def test_project_summaries_stay_with_their_project() -> None:
+    from neurocv.services.resume_parser import find_projects
+    text = ("Projects\nNeuroShop - an e-commerce app built with React and FastAPI\nChatBot - a support bot using Python\n"
+            "Portfolio Site\n- Personal site with a blog, built with Astro\nExperience\nIntern at Acme")
+    assert find_projects(text) == [
+        {"name": "NeuroShop", "summary": "an e-commerce app built with React and FastAPI"},
+        {"name": "ChatBot", "summary": "a support bot using Python"},
+        {"name": "Portfolio Site", "summary": "Personal site with a blog, built with Astro"},
+    ]
+
+
+def test_prose_job_requirements_are_split_into_items() -> None:
+    from neurocv.services.resume_parser import find_requirements
+    jd = ("We need a backend engineer. Requirements: 2+ years with Python, experience with PostgreSQL, "
+          "knowledge of Docker and Kubernetes, strong communication.")
+    assert find_requirements(jd) == ["2+ years with Python", "experience with PostgreSQL",
+                                     "knowledge of Docker and Kubernetes", "strong communication"]
+    assert find_requirements("- Experience with REST APIs\n- Familiarity with CI/CD") == ["Experience with REST APIs", "Familiarity with CI/CD"]
