@@ -20,7 +20,9 @@ export default function HomePage() {
   const latest = useAsync(() => (latestId ? api.report(latestId) : Promise.resolve(null)), [latestId])
 
   const points = progress.data?.points ?? []
-  const firstTime = !progress.loading && points.length === 0 && !resumable.data?.session
+  // Until both are known, show neither the first-run nor the returning layout (their buttons differ).
+  const deciding = progress.loading || resumable.loading
+  const firstTime = !deciding && points.length === 0 && !resumable.data?.session
 
   const quickStart = async (partial?: Parameters<typeof mergeConfig>[1]) => {
     setBusy(true)
@@ -62,6 +64,8 @@ export default function HomePage() {
                 <Button size="lg" onClick={() => nav('/setup')}>New interview</Button>
               </div>
             </>
+          ) : deciding ? (
+            <div className="grid h-40 place-items-center"><Spinner label="Loading your practice" /></div>
           ) : firstTime ? (
             <>
               <ol className="space-y-3 text-sm">
