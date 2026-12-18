@@ -83,6 +83,7 @@ CHECKED = [x.id for x in bank.fundamentals.ALL] + [
     "ds-t-outliers", "ds-t-window-functions", "ds-t-simpsons-paradox", "ds-t-sample-size",
     "pm-t-interview-method", "pm-t-north-star", "pm-t-pricing",
     "hr-t-employer-brand", "hr-t-complaint-investigation", "hr-t-layoffs",
+    "gen-t-estimation", "gen-t-ambiguous-goal", "gen-t-disagree-manager",
 ]
 
 

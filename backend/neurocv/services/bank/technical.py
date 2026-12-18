@@ -853,6 +853,43 @@ GENERAL = [
       ["What do you do while receiving feedback?", "How do you check you have improved?"],
       "Listen and ask for specific examples, plan specific actions, apply them, and follow up to confirm improvement.",
       skip_dims=["tradeoffs"]),
+    q("gen-t-estimation", "general", T, 2,
+      "How do you estimate how long a piece of work will take, and what do you do when the estimate is wrong?",
+      [("Break the work down", "break down|break it down|smaller tasks|steps|milestones"),
+       ("Use past data", "past|previous|history|similar work|experience"),
+       ("Buffer for uncertainty", "buffer|uncertain|unknown|risk|range|contingency"),
+       ("Communicate early", "communicate|tell|update|flag early|early warning|stakeholder"),
+       ("Adjust scope or plan", "re-plan|replan|scope|prioriti|cut|adjust|deadline")],
+      ["How do you make a big unknown task smaller?", "Who needs to know when you'll miss a date, and when?"],
+      "Break the work down into smaller tasks, estimate each using past data from similar work, and give a range with a buffer for the unknown "
+      "parts and risks. Track progress against milestones. When the estimate turns out wrong, communicate early: flag it to stakeholders as soon "
+      "as you see it, explain why, and offer options, either adjust the scope, prioritize the essential part or move the deadline.",
+      probes=[("Communicate early", "Why is a late warning worse than a missed estimate?")]),
+    q("gen-t-ambiguous-goal", "general", T, 3,
+      "Your manager gives you a vague goal like 'improve customer satisfaction'. How do you turn it into a plan?",
+      [("Clarify the goal", "clarify|ask|what success|define success|why it matters"),
+       ("Measure a baseline", "baseline|measure|metric|survey|nps|csat|data"),
+       ("Find root causes", "root cause|complaints|feedback|interview|pattern|why"),
+       ("Prioritise actions", "prioriti|impact|effort|quick win|focus"),
+       ("Check-ins and iteration", "check in|check-in|review|iterate|update|weekly")],
+      ["What questions would you ask your manager first?", "How will you know it improved?"],
+      "Clarify the goal first: ask why it matters now and define success together. Measure a baseline with a metric such as CSAT, NPS or "
+      "complaint volume. Find root causes from feedback, complaints and a few customer interviews, looking for patterns. Prioritize actions by "
+      "impact and effort, starting with a quick win. Agree regular check-ins with your manager, review the metric and iterate.",
+      probes=[("Clarify the goal", "Your manager can't define success either. What do you propose?")]),
+    q("gen-t-disagree-manager", "general", T, 3,
+      "You disagree with your manager's chosen approach. What do you do?",
+      [("Understand their reasoning", "understand|their reasoning|ask why|context|constraints"),
+       ("Raise it privately with evidence", "privately|one-to-one|one on one|data|evidence|facts|example"),
+       ("Offer an alternative", "alternative|propose|suggest|option|trial|pilot"),
+       ("Disagree and commit", "commit|support the decision|go with|disagree and commit|accept"),
+       ("Escalate only when serious", "escalate|ethical|legal|safety|serious")],
+      ["What might your manager know that you don't?", "What do you do if they still choose their approach?"],
+      "First understand their reasoning: ask why, since they may have context or constraints I don't. If I still disagree, raise it privately "
+      "in a one-to-one with data and a concrete example, and propose an alternative, perhaps a small pilot. If they still choose their "
+      "approach, I disagree and commit, supporting the decision fully. I would escalate only for something serious, such as an ethical, legal or "
+      "safety issue.",
+      probes=[("Disagree and commit", "Their approach later fails. How do you handle that conversation?")]),
 ]
 
 ALL = SWE + AIML + DS + PRODUCT + HR + GENERAL
