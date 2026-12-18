@@ -68,4 +68,4 @@ Full pinned set: `backend/requirements.lock`.
 
 ## Original content
 
-The question bank (108 questions), rubric text, hints, reference outlines, UI copy, icon and 3D presence design are original to this project.
+The question bank (161 questions), rubric text, hints, reference outlines, UI copy, icon and 3D presence design are original to this project.

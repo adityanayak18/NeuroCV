@@ -131,7 +131,7 @@ Playwright uses your installed **Microsoft Edge** (`channel: msedge`), so no bro
 backend/   FastAPI app (python -m neurocv)
   neurocv/core       settings, errors, capability policy (tiers)
   neurocv/db         SQLAlchemy models, versioned SQL migrations, repository
-  neurocv/services   question bank (108 original questions), scoring, interview engine, reports,
+  neurocv/services   question bank (161 original questions, listed in docs/QUESTION_BANK.md), scoring, interview engine, reports,
                      resume/JD parser, coach, LLM router (budgets, retries, breaker, cache), providers
   neurocv/api        /api/v1 routes and schemas
   tests/             pytest suite
