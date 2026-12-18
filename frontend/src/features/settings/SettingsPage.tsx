@@ -9,6 +9,7 @@ import { dateTime } from '../../lib/format'
 import type { ServerSettings } from '../../lib/types'
 import { sceneBus } from '../../studio/sceneBus'
 import { blocked } from '../../lib/networkGuard'
+import { modelAvailability, modelCached, removeModelCache, type ModelAvailability } from '../../adapters/dictation/modelEngine'
 import { Alert, Badge, Button, Card, PageHeader, Segmented, Spinner, Toggle } from '../../components/ui'
 import { ConfirmDialog, Dialog, useToast } from '../../components/overlays'
 
@@ -32,6 +33,37 @@ function Section({ icon, title, children, id }: { icon: ReactNode; title: string
       <h2 id={id} className="flex items-center gap-2 font-display text-xl"><span className="text-accent" aria-hidden>{icon}</span>{title}</h2>
       <div className="mt-4 space-y-4">{children}</div>
     </Card>
+  )
+}
+
+/** Status of NeuroCV's on-device speech model in this browser, with a way to free the space. */
+function SpeechModelRow() {
+  const [avail, setAvail] = useState<ModelAvailability | null>(null)
+  const [cached, setCached] = useState<boolean | null>(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    let alive = true
+    void modelAvailability().then((a) => alive && setAvail(a))
+    void modelCached().then((c) => alive && setCached(c))
+    return () => { alive = false }
+  }, [])
+  const remove = async () => {
+    setBusy(true)
+    try { await removeModelCache(); setCached(await modelCached()) } finally { setBusy(false) }
+  }
+  const status = avail === null || cached === null ? 'Checking…'
+    : avail === 'unsupported' ? 'This browser can’t run it.'
+      : avail === 'missing' ? 'Not installed on this computer. Run scripts\\setup.ps1 to add it.'
+        : cached ? 'Downloaded in this browser (about 45 MB). Works offline.'
+          : 'Downloads once (about 45 MB) the first time you dictate.'
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 py-3">
+      <div className="min-w-0 flex-1 basis-64">
+        <p className="text-sm font-medium">On-device speech model</p>
+        <p className="text-xs text-muted">Turns your voice into text inside this browser. Audio never leaves this device. {status}</p>
+      </div>
+      {cached && <Button size="sm" onClick={remove} busy={busy}>Remove from this browser</Button>}
+    </div>
   )
 }
 
@@ -176,8 +208,10 @@ export default function SettingsPage() {
         <div className="divide-y divide-line">
           <Toggle label="Strict local mode" checked={prefs.strictLocal} onChange={p('strictLocal')}
             description="Blocks browser features that may send audio or text off this device, such as cloud-backed speech recognition." />
-          <Toggle label="Allow browser cloud speech recognition" checked={prefs.cloudSpeechOptIn} disabled={prefs.strictLocal} onChange={p('cloudSpeechOptIn')}
-            description={prefs.strictLocal ? 'Turn off strict local mode first.' : 'Some browsers send dictated audio to their vendor’s servers. Only enable this if you accept that.'} />
+          <Toggle label="Use my browser’s online speech recognition" checked={prefs.cloudSpeechOptIn} disabled={prefs.strictLocal} onChange={p('cloudSpeechOptIn')}
+            description={prefs.strictLocal ? 'Turn off strict local mode first.'
+              : 'Instead of the on-device model. Often more accurate and shows words as you speak, but your browser sends dictated audio to its maker (Google, Microsoft or Apple).'} />
+          <SpeechModelRow />
           {s && <Toggle label="Save presence summaries" checked={s.presence_metrics_consent} disabled={saving}
             onChange={(v) => save({ ...s, presence_metrics_consent: v })}
             description="Stores per-question ratios (face in frame, centred, lighting) — never frames, video or landmarks. Never affects scores." />}
