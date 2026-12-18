@@ -71,6 +71,32 @@ SWE = [
       "Precompute timelines by fanning out on write for typical users, merge celebrity posts on read (hybrid), cache timelines, rank posts and paginate "
       "with cursors.",
       probes=[("Celebrity problem", "Why does pure fan-out on write break for accounts with millions of followers?")]),
+    q("swe-d-parking-lot", "swe", D, 1,
+      "Design the classes for a parking lot system (object-oriented design).",
+      [("Requirements", "requirement|vehicle types|floors|levels|entry|exit|payment"),
+       ("Core classes", "class|parkinglot|parking lot|spot|vehicle|ticket|floor"),
+       ("Relationships", "inherit|subclass|has a|has-a|composition|contains"),
+       ("Spot assignment", "assign|nearest|available|find a spot|allocate"),
+       ("Concurrency and payment", "concurren|two cars|lock|payment|fee|hourly")],
+      ["List the nouns in the problem: they are candidate classes.", "Two cars arrive at the same moment for the last spot. What happens?"],
+      "Clarify requirements first: vehicle types (bike, car, truck), how many floors or levels, entry and exit gates, and payment. Core classes: "
+      "ParkingLot has Floors, each Floor has Spots of different sizes, a Vehicle base class with Car, Bike and Truck as subclasses, and a Ticket "
+      "issued at entry. A spot assignment strategy finds the nearest available spot that fits. Handle concurrency with a lock so two cars can't "
+      "take the last spot, and compute the fee at exit from an hourly rate.",
+      probes=[("Concurrency and payment", "How do you stop two entry gates from assigning the same spot?")]),
+    q("swe-d-ecommerce-inventory", "swe", D, 3,
+      "Design the checkout and inventory system for a flash sale on an e-commerce site.",
+      [("Requirements and load", "requirement|spike|traffic|flash sale|peak|qps|load"),
+       ("Preventing overselling", "oversell|reserve|reservation|decrement|atomic|stock count"),
+       ("Queueing the spike", "queue|waiting room|rate limit|throttle|backpressure"),
+       ("Payment and timeouts", "payment|timeout|expire|release the stock|idempot"),
+       ("Failure handling", "failure|retry|crash|consisten|reconcil|cache")],
+      ["What is the one thing that must never go wrong in a flash sale?", "What happens to reserved stock if payment fails?"],
+      "Clarify requirements: a short traffic spike at peak, limited stock, and no overselling. Keep the stock count in a fast store and do an "
+      "atomic decrement to reserve an item when the user checks out. Absorb the spike with a waiting room queue and rate limit, so the backend "
+      "sees steady load. Reservations expire after a timeout: if payment fails or times out, release the stock. Payment calls are idempotent so "
+      "retries don't double charge. For failure handling, reconcile the reservation records with the database and orders after a crash.",
+      probes=[("Preventing overselling", "How do you guarantee two buyers never get the last item?")]),
 ]
 
 AIML = [

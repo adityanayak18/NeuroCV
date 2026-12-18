@@ -84,6 +84,7 @@ CHECKED = [x.id for x in bank.fundamentals.ALL] + [
     "pm-t-interview-method", "pm-t-north-star", "pm-t-pricing",
     "hr-t-employer-brand", "hr-t-complaint-investigation", "hr-t-layoffs",
     "gen-t-estimation", "gen-t-ambiguous-goal", "gen-t-disagree-manager",
+    "swe-d-parking-lot", "swe-d-ecommerce-inventory",
 ]
 
 
