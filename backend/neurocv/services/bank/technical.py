@@ -46,12 +46,13 @@ SWE = [
       "Explain the difference between a process and a thread, and when you would use each.",
       [("Memory isolation", "own memory|separate memory|address space|isolated|isolation"),
        ("Shared memory in threads", "share memory|shared memory|same memory|shared state"),
-       ("Context switching cost", "context switch|overhead|lightweight|heavier"),
+       ("Context switching cost", "context switch|switching between|overhead|lightweight|lighter|heavier|cheaper to create|cheaper to switch|expensive to create"),
        ("Synchronization", "lock|mutex|race condition|synchroni"),
        ("Fault isolation", "crash|fault|failure isolation|one crashes")],
       ["Think about what each one can see in memory.", "What breaks if two threads update the same variable?"],
-      "Processes have isolated address spaces and stronger fault isolation; threads share memory within a process, which is cheaper "
-      "but requires synchronization to avoid race conditions.",
+      "Processes have isolated address spaces and stronger fault isolation: one crashing doesn't take down the others, but they are heavier "
+      "to create and a context switch between them costs more. Threads share memory within a process, so they are lighter and communicate "
+      "cheaply, but they need synchronization with locks to avoid race conditions. Use processes for isolation, threads for shared-memory work.",
       probes=[("Synchronization", "Give a concrete bug caused by two threads sharing state, and how you would fix it.")]),
     q("swe-t-big-o", "swe", T, 1,
       "You need to check whether an array contains duplicates. Describe two approaches and compare their complexity.",
