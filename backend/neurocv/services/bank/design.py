@@ -155,6 +155,20 @@ AIML = [
       "Define policy categories, score comments with a classifier, auto-act only at high confidence, send borderline cases to human review with appeals, "
       "balance false positives and negatives, and retrain on reviewer feedback.",
       probes=[("Precision vs recall trade-off", "Which error is worse for this platform, and how does that change your thresholds?")]),
+    q("ml-d-search-ranking", "aiml", D, 3,
+      "Design a search ranking system for an e-commerce site.",
+      [("Requirements and metrics", "requirement|metric|ndcg|click|conversion|relevance|latency"),
+       ("Two-stage retrieval then ranking", "retrieval|candidate|two-stage|two stage|re-rank|rerank"),
+       ("Features", "feature|query|product|popularity|price|user history|text match"),
+       ("Training data and labels", "label|click|purchase|position bias|training data|implicit feedback"),
+       ("Evaluation and rollout", "offline|online|a/b|experiment|monitor|cold start")],
+      ["Searching millions of products for every query is too slow. How do you split the work?", "Where do labels come from, and what bias do clicks have?"],
+      "Clarify requirements and metrics: relevance measured by NDCG offline, click and conversion rate online, within a latency budget. Use a "
+      "two-stage design: fast retrieval of a few hundred candidates by text match and embeddings, then a learning-to-rank model to re-rank them. "
+      "Features cover the query, the product (popularity, price, rating) and user history. Training data comes from implicit feedback, clicks "
+      "and purchases as labels, corrected for position bias. Evaluate offline, then run an online A/B experiment, handle cold start for new "
+      "products, and monitor quality.",
+      probes=[("Training data and labels", "Top results get more clicks just because they are on top. How do you correct for that?")]),
 ]
 
 DS = [
@@ -213,6 +227,19 @@ DS = [
       "Model a seasonal baseline, flag values outside prediction intervals, tune sensitivity to limit alert fatigue, route alerts with context to owners, and "
       "use feedback to tune detectors.",
       probes=[("Alert fatigue", "The team gets ten false alerts a week. What do you change?")]),
+    q("ds-d-customer-segmentation", "ds", D, 2,
+      "Design a customer segmentation that the marketing team can actually use.",
+      [("Business goal", "goal|marketing|campaign|use case|decision|stakeholder"),
+       ("Features", "feature|recency|frequency|monetary|rfm|behaviour|behavior|demographic"),
+       ("Method", "cluster|k-means|kmeans|rules|segment"),
+       ("Choosing the number of segments", "number of segments|elbow|silhouette|interpretab"),
+       ("Making it usable and measured", "name the segments|profile|dashboard|crm|refresh|test|measure")],
+      ["What decision will marketing make with the segments?", "How many segments is too many to act on?"],
+      "Start with the business goal: which campaign or decision the marketing team will make with the segments. Build features such as RFM "
+      "(recency, frequency, monetary value) and behaviour. Try simple rules first, then clustering such as k-means on scaled features. Choose "
+      "the number of segments with the elbow or silhouette method, but favour interpretable segments over a perfect score. Profile and name the "
+      "segments, push them to the CRM and a dashboard, refresh monthly, and measure campaign results per segment with a test.",
+      probes=[("Making it usable and measured", "How would you prove the segments improved marketing results?")]),
 ]
 
 PRODUCT = [
@@ -271,6 +298,19 @@ PRODUCT = [
       "Research causes, send confirmable reminders, make rescheduling easy with a waitlist, consider fair policies or incentives, and pilot while measuring "
       "the no-show rate against a baseline.",
       probes=[("failure", "Some patients have no smartphone. How does your solution still work for them?")]),
+    q("pm-d-delivery-complaints", "product", D, 2,
+      "Complaints about late deliveries on a food delivery app have doubled. Design a product response.",
+      [("Diagnose with data", "data|segment|city|restaurant|time of day|root cause|where"),
+       ("User problem", "user|customer|expectation|eta|frustrat|trust"),
+       ("Solutions", "accurate eta|live tracking|notify|compensation|refund|prep time|batching"),
+       ("Prioritisation", "prioriti|impact|effort|quick win|first"),
+       ("Success metrics", "metric|on-time|on time|complaint rate|retention|measure")],
+      ["Is the problem everywhere, or in specific places and times?", "Is it lateness itself, or broken expectations?"],
+      "Diagnose with data first: segment complaints by city, restaurant and time of day to find the root cause, such as slow prep time or too "
+      "few riders at dinner. Separate the user problem: late food versus a wrong ETA that breaks expectations and trust. Solutions include a "
+      "more accurate ETA, live tracking and proactive notification, automatic compensation for very late orders, and fixing restaurant prep "
+      "time or batching. Prioritize by impact and effort, starting with a quick win. Success metrics: on-time rate, complaint rate and retention.",
+      probes=[("Solutions", "Would you rather show an honest 45-minute ETA or an optimistic 30 minutes? Why?")]),
 ]
 
 HR = [
@@ -329,6 +369,19 @@ HR = [
       "Define levels with observable expectations, offer parallel IC and management tracks, base promotions on evidence with calibration, publish the "
       "framework and iterate on feedback.",
       probes=[("failure", "Two teams interpret the same level very differently. How do you fix that?")]),
+    q("hr-d-exit-feedback", "hr", D, 2,
+      "Design an exit interview and retention feedback process that leads to real changes.",
+      [("Honest data collection", "anonymous|confidential|neutral|third party|survey|interview"),
+       ("Consistent questions", "standard questions|consistent|same questions|structured|reasons for leaving"),
+       ("Analysis and patterns", "pattern|trend|theme|analyse|analyze|by team|by manager"),
+       ("Action and ownership", "action|owner|leadership|follow up|change"),
+       ("Stay interviews", "stay interview|current employees|before they leave|early|retention")],
+      ["Why might people not be honest in an exit interview?", "How do you make sure the findings lead to action?"],
+      "Collect honest data: a neutral interviewer or third party, or an anonymous survey, and keep answers confidential. Use structured, "
+      "standard questions about reasons for leaving so results are comparable. Analyse trends and themes by team and by manager each quarter. "
+      "Turn findings into action: present them to leadership, assign an owner for each change and follow up. Add stay interviews with current "
+      "employees, so you hear problems early, before they leave.",
+      probes=[("Analysis and patterns", "One manager's team accounts for half of all exits. What do you do?")]),
 ]
 
 GENERAL = [
@@ -395,6 +448,19 @@ GENERAL = [
       ["How much waste is there today, and what kind?", "How do you change habits, not just add bins?"],
       "Audit current waste, understand causes, introduce convenient defaults like reusable items and clear bins, engage champions, and track results.",
       probes=[("failure", "After a month, people stop sorting waste. What do you change?")]),
+    q("gen-d-study-planner", "general", D, 1,
+      "Design a simple system to help students plan their exam preparation.",
+      [("Understand the users", "student|user|exam date|syllabus|interview|survey"),
+       ("Core features", "plan|schedule|timetable|reminder|progress|tracker"),
+       ("Adapting the plan", "adapt|missed|reschedule|adjust|weak topics"),
+       ("Keeping it simple", "simple|mvp|minimum|few features|easy"),
+       ("Measuring success", "measure|metric|completion|grades|retention|feedback")],
+      ["What do students struggle with most when preparing?", "What happens when a student misses a day?"],
+      "Understand the users first: talk to a few students about their exam date, syllabus and where plans break down. Core features: enter "
+      "subjects and the exam date, get a schedule or timetable, daily reminders and a progress tracker. Adapt the plan when a day is missed: "
+      "reschedule automatically and give more time to weak topics. Keep it simple as an MVP with few features. Measure success by plan "
+      "completion, student feedback and retention over the exam season.",
+      probes=[("Adapting the plan", "A student falls a week behind. What should the app do?")]),
 ]
 
 ALL = SWE + AIML + DS + PRODUCT + HR + GENERAL
