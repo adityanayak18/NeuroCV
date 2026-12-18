@@ -154,3 +154,12 @@ def test_dimension_reasons_read_naturally() -> None:
     reasons = [d["note"] for d in e.to_dict()["dims"]]
     assert not any("signal(s)" in r for r in reasons)
     assert any(r.endswith("none found") for r in reasons)
+
+
+def test_common_action_verbs_count_as_personal_actions() -> None:
+    from neurocv.services.bank import ALL_QUESTIONS
+    e = evaluate(ALL_QUESTIONS["beh-customer-focus"],
+                 "A client had a complaint: their export failed before a board meeting. I stayed late, found the bug and sent "
+                 "them a manual export. I followed up the next morning.")
+    action = next(d for d in e.dims if d.key == "action")
+    assert action.score >= 2 and "only as 'we'" not in action.note

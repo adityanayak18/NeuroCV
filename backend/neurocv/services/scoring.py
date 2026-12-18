@@ -230,7 +230,10 @@ ACTION_VERBS = ["decided", "built", "organized", "organised", "proposed", "wrote
                 "negotiated", "explained", "refactored", "tested", "measured", "met", "suggested", "listened", "presented",
                 "automated", "investigated", "documented", "coordinated", "mentored", "fixed", "reviewed", "researched",
                 "planned", "learned", "practiced", "practised", "volunteered", "convinced", "shared", "called", "trained",
-                "debugged", "drafted", "introduced", "raised", "escalated", "helped", "split", "broke"]
+                "debugged", "drafted", "introduced", "raised", "escalated", "helped", "split", "broke",
+                "found", "sent", "followed up", "changed", "stayed", "contacted", "updated", "resolved", "handled",
+                "managed", "launched", "deployed", "delegated", "gathered", "taught", "guided", "simplified", "rewrote",
+                "optimized", "optimised", "migrated", "reorganized", "reorganised", "collected", "compared"]
 RESULT = ["result", "as a result", "outcome", "led to", "reduced", "increased", "improved", "saved", "delivered", "shipped",
           "launched", "resolved", "achieved", "ended up", "finished", "completed", "passed", "won", "grew", "cut",
           "received", "adopted", "on time", "fewer", "faster"]
