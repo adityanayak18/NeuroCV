@@ -12,6 +12,17 @@ The code is in the owner's **private** GitHub repo `adityanayak18/NeuroCV` (bran
 
 Since the milestones: dictation now works on-device in any modern browser through NeuroCV's own speech model (2026-12-18, see "Dictation" below).
 
+A full QA pass followed on 2026-12-18 (an API sweep over 31 sessions covering every role, mode, length, seniority and difficulty, plus a screen walk-through on desktop and mobile). Glitches it found and fixed, each in its own commit:
+
+- Blank answers were accepted by the API: now `422 EMPTY_ANSWER`, and the turn stays open.
+- Answers not in English (or under three words) were counted as **skipped**. They now count as "not assessed" (`summary.unassessed`, status `unassessable` for non-Latin scripts), and the next action asks for fuller English answers.
+- Review timeline: the question on screen when an interview ended early stuck out past the bar.
+- Resume parsing gave a project the next project's line as its summary. Prose job descriptions came back as one long requirement and are now split into items.
+- Concept matching was word-for-word only ("makes lookups faster" missed "Faster lookups"). Two- and three-word phrases now match in any order inside one sentence.
+- The dimension "Why" column said "0 reasoning signal(s)…". It now reads e.g. "Trade-offs or limitations: none found".
+- Questions from the last session could come straight back. The recency penalty is now graded by session age.
+- The coach answered "What should I practise first?" with "I couldn't find anything related". Common requests (what to practise first, study plan, drills) are now detected and answered from the reports.
+
 ## How to run
 
 ```powershell
@@ -72,12 +83,12 @@ Since the milestones: dictation now works on-device in any modern browser throug
 
 | Check | Result |
 |---|---|
-| Backend tests — `pytest` | **357 passed**: scoring fixtures, bank coverage, sessions, idempotency, documents, migrations, providers/router, coach, deletion, CSP, active time, cross-origin isolation, asset 404s |
+| Backend tests — `pytest` | **367 passed**: scoring fixtures, bank coverage and rotation, sessions, idempotency, blank and unreadable answers, documents, migrations, providers/router, coach (incl. common requests), deletion, CSP, active time, cross-origin isolation, asset 404s |
 | Backend lint — `ruff check` | clean |
 | Frontend lint — `eslint .` | clean |
-| Frontend unit tests — `vitest run` | **44 passed** in 10 files: aggregation, Markdown safety, API errors, prefs, draft recovery and idempotent retry, coach retry, network guard, dictation engine choice and notices, browser speech-pack download (incl. timeout), pause segmenter |
+| Frontend unit tests — `vitest run` | **46 passed** in 11 files: timeline placement, aggregation, Markdown safety, API errors, prefs, draft recovery and idempotent retry, coach retry, network guard, dictation engine choice and notices, browser speech-pack download (incl. timeout), pause segmenter |
 | Type-check (`tsc` app + node configs) and `vite build` | pass |
-| E2E — `playwright test` (installed Edge) | **7 passed, 3 skipped by design** (the full journey, the camera/privacy test and the dictation test run on the desktop project only) |
+| E2E — `playwright test` (installed Edge) | **7 passed, 5 skipped by design** (the full journey, the camera/privacy test and the dictation test run on the desktop project only; the QA walk-through is opt-in) |
 
 The E2E coverage is:
 
@@ -88,6 +99,8 @@ The E2E coverage is:
 - **Dictation:** a sentence spoken by Windows' offline voice is fed to Edge as a fake microphone (the browser's own recognition is removed to force the model). It is transcribed exactly into the answer box, submitted as `source: speech`, the model is cached in the browser, and zero off-device requests are made. Measured on this laptop: first use ready in ~10 s (download from the local server + WASM start + warm-up), ~3.6 s from cache when clicked immediately after a reload; text ~1 s after each pause. The interview page pre-loads a cached model in the background, so in normal use Dictate starts at once.
 
 The journey passed three consecutive runs during development.
+
+`e2e/qa-walkthrough.spec.ts` is an opt-in screen walk-through (skipped unless `QA_BASE` is set). It visits every screen at desktop and mobile sizes, saves full-page screenshots to `QA_OUT`, and fails on console errors, failed requests, overflow or unlabeled controls. Run it against a throwaway server with its own `NEUROCV_DATA_DIR`.
 
 Manual visual review in the in-app browser at 360 × 780, 768 × 1024 and ~800 px desktop widths. Playwright also checks 1440 × 900 and 360 × 780 for horizontal overflow. Fixes made during the review:
 
@@ -111,6 +124,9 @@ Manual visual review in the in-app browser at 360 × 780, 768 × 1024 and ~800 p
 6. **Print / Save as PDF** uses print CSS (`details` are force-opened before printing) and has not been inspected visually.
 7. **Profiles are local separators, not accounts.** There is no authentication by design (single-user local app).
 8. **Deployment is not set up.** A deployed site must use HTTPS (browsers only allow the microphone on secure origins), keep the COOP/COEP headers, and serve `/models/` and `/ort/` (~45 MB). `desktop.ini` (OneDrive) is git-ignored.
+
+9. **Minor:** the browser console shows a `THREE.Clock` deprecation warning. It comes from inside `@react-three/fiber`, not NeuroCV's code; it should disappear when fiber is upgraded.
+10. **Local scoring only understands English.** Answers in other languages are shown as "not assessed" rather than scored.
 
 ## Suggested next steps
 
