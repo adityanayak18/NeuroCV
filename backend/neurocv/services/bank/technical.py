@@ -70,7 +70,7 @@ SWE = [
       [("Unit tests", "unit test|isolated|single function|fast"),
        ("Integration tests", "integration|components together|database|real dependencies"),
        ("End-to-end tests", "end-to-end|e2e|user journey|browser|whole system"),
-       ("Test pyramid or balance", "pyramid|more unit|fewer e2e|balance|cost"),
+       ("Test pyramid or balance", "pyramid|more unit|many unit|mostly unit|fewer e2e|fewer end-to-end|few end-to-end|many cheap|fewer slow|balance|cost"),
        ("Risk-based priority", "risk|critical path|regression|edge case|bug")],
       ["Think about speed, cost and confidence of each type.", "Which failures would hurt users most?"],
       "Unit tests are fast and isolate logic; integration tests check real boundaries such as the database; a few end-to-end tests cover "
