@@ -117,6 +117,8 @@ export function isSpeaking(): boolean {
 export interface DictationHandle {
   stop: () => void
   abort: () => void
+  /** Stop and wait until every utterance already heard has been transcribed (model engine only). */
+  finish?: () => Promise<void>
 }
 
 export interface DictationEvents {
