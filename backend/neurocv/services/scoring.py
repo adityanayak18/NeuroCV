@@ -92,8 +92,10 @@ def _stem(w: str) -> str:
         w = w[:-5] + "ive"
     for suf in ("ization", "isation", "ations", "ation", "ingly", "ing", "edly", "ed", "ies", "es", "ly", "s"):
         if len(w) > len(suf) + 2 and w.endswith(suf):
-            return w[: -len(suf)]
-    return w
+            w = w[: -len(suf)]
+            break
+    # Drop a final "e" so singular and plural meet: clause/clauses → claus, write/writes/writing → writ.
+    return w[:-1] if len(w) > 3 and w.endswith("e") else w
 
 
 def mostly_non_latin(text: str) -> bool:

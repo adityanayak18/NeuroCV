@@ -163,3 +163,12 @@ def test_common_action_verbs_count_as_personal_actions() -> None:
                  "them a manual export. I followed up the next morning.")
     action = next(d for d in e.dims if d.key == "action")
     assert action.score >= 2 and "only as 'we'" not in action.note
+
+
+def test_singular_and_plural_share_a_stem() -> None:
+    from neurocv.services.scoring import _stem
+    for a, b in [("clause", "clauses"), ("write", "writes"), ("cache", "caches"), ("service", "services"),
+                 ("case", "cases"), ("write", "writing"), ("cache", "caching"), ("selective", "selectivity")]:
+        assert _stem(a) == _stem(b), (a, b)
+    idx = ALL_QUESTIONS["swe-t-sql-index"]
+    assert "Selectivity" in evaluate(idx, "Index the columns used in WHERE clauses so lookups are fast.").concepts_hit
