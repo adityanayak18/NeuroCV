@@ -24,7 +24,7 @@ SWE = [
       [("Definition of idempotency", "same result|same effect|repeated|multiple times|once"),
        ("HTTP method semantics", "get|put|delete|post is not idempotent|post"),
        ("Idempotency key", "idempotency key|request id|unique key|dedup"),
-       ("Stored response", "store the response|return the same response|cached result|previous result"),
+       ("Stored response", "store the response|stores the response|return the same response|stored result|stored response|saved response|cached result|previous result|original response"),
        ("Concurrency safety", "unique constraint|transaction|lock|race condition|atomic")],
       ["Think about what a client does when a request times out.", "How could the server recognise a repeated request?"],
       "An idempotent operation has the same effect whether applied once or many times. POST is not idempotent by default, "

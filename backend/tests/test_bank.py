@@ -77,7 +77,7 @@ def test_back_to_back_sessions_do_not_repeat_questions() -> None:
     assert max(firsts.count(q) for q in firsts) <= 3
 
 
-# Questions added from bank 2026.12.2 on must have keywords that recognise their own model answer.
+# Questions added from bank 2026.12.2 on, and older ones once fixed, must have keywords that recognise their own model answer.
 CHECKED = [x.id for x in bank.fundamentals.ALL] + [
     "ml-t-regularization", "ml-t-loss-not-decreasing", "ml-t-rag-hallucination", "ml-t-embeddings",
     "ds-t-outliers", "ds-t-window-functions", "ds-t-simpsons-paradox", "ds-t-sample-size",
@@ -86,6 +86,8 @@ CHECKED = [x.id for x in bank.fundamentals.ALL] + [
     "gen-t-estimation", "gen-t-ambiguous-goal", "gen-t-disagree-manager",
     "swe-d-parking-lot", "swe-d-ecommerce-inventory", "ml-d-search-ranking", "ds-d-customer-segmentation",
     "pm-d-delivery-complaints", "hr-d-exit-feedback", "gen-d-study-planner",
+    # older questions, fixed
+    "swe-t-rest-idempotency",
 ]
 
 
