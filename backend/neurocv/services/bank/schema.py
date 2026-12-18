@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 Mode = Literal["technical", "behavioral", "design"]
 Pool = Literal["swe", "aiml", "ds", "product", "hr", "general", "shared"]
 
-BANK_VERSION = "2026.12.1"
+BANK_VERSION = "2026.12.2"
 
 
 class Concept(BaseModel):
