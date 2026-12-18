@@ -53,6 +53,8 @@ export async function recognitionLocality(lang = 'en-US'): Promise<RecognitionLo
   return 'cloud'
 }
 
+export const INSTALL_TIMEOUT_MS = 5 * 60_000
+
 /** True when the browser can download an on-device language pack on request (Chrome 139+). */
 export function canInstallOnDevice(): boolean {
   return typeof SR()?.install === 'function'
@@ -66,7 +68,13 @@ export function canInstallOnDevice(): boolean {
 export async function installOnDeviceSpeech(lang = 'en-US'): Promise<RecognitionLocality> {
   const C = SR()
   if (!C?.install) throw new Error('This browser cannot download on-device speech.')
-  const ok = await C.install({ langs: [lang], processLocally: true })
+  // Some Chromium builds never settle this promise (e.g. when the component updater is disabled), so give up
+  // after a generous limit instead of leaving the button spinning.
+  let timer = 0
+  const timeout = new Promise<never>((_, reject) => {
+    timer = window.setTimeout(() => reject(new Error('The browser’s speech download did not finish. Check your connection and try again.')), INSTALL_TIMEOUT_MS)
+  })
+  const ok = await Promise.race([C.install({ langs: [lang], processLocally: true }), timeout]).finally(() => clearTimeout(timer))
   if (!ok) throw new Error('The browser did not install the speech pack. Check your connection and try again.')
   return recognitionLocality(lang)
 }
