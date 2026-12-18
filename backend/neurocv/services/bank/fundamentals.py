@@ -225,5 +225,60 @@ DBMS = [
       probes=[("Performance trade-off", "Which level would you pick for a ticket-booking system, and why?")]),
 ]
 
+OS = [
+    q("swe-t-deadlock", "swe", T, 2,
+      "What is a deadlock? What conditions cause it, and how can you prevent it?",
+      [("Definition", "waiting for each other|wait forever|circular|stuck|each holds"),
+       ("Mutual exclusion", "mutual exclusion|exclusive|one at a time"),
+       ("Hold and wait", "hold and wait|holding|while waiting"),
+       ("No preemption", "no preemption|cannot be taken|can't be taken|forcibly"),
+       ("Circular wait and prevention", "circular wait|lock order|same order|ordering|timeout|banker")],
+      ["Picture two threads and two locks.", "There are four conditions; break any one."],
+      "A deadlock is when processes wait forever because each holds a resource the other needs. It needs all four conditions: mutual exclusion "
+      "(one at a time), hold and wait (holding one while waiting for another), no preemption (resources cannot be taken away) and circular wait. "
+      "Prevent it by breaking one condition: acquire locks in the same global order, use a timeout and retry, or request everything at once; "
+      "the banker's algorithm avoids unsafe states.",
+      probes=[("Circular wait and prevention", "Two threads transfer money between the same two accounts in opposite directions. How do you avoid a deadlock?")]),
+    q("swe-t-virtual-memory", "swe", T, 2,
+      "Explain virtual memory and paging. What is a page fault?",
+      [("Virtual address space", "virtual address|own address space|illusion|virtual memory"),
+       ("Pages and frames", "page|frame|fixed size|page table"),
+       ("Address translation", "translat|mmu|tlb|map"),
+       ("Page fault", "page fault|not in memory|load from disk|swap"),
+       ("Thrashing or cost", "thrash|slow|disk access|replacement|lru")],
+      ["Each process thinks it has its own memory. How?", "What happens when a needed page isn't in RAM?"],
+      "Virtual memory gives each process its own virtual address space, larger than physical RAM. Memory is split into fixed-size pages, mapped "
+      "to physical frames by a page table; the MMU does the address translation and the TLB caches recent mappings. A page fault happens when a "
+      "page is not in memory: the OS loads it from disk or swap, evicting another page with a replacement policy such as LRU. Too many faults "
+      "cause thrashing, where the system is slow because it spends its time on disk access.",
+      probes=[("Address translation", "Why does a TLB make such a big difference?")]),
+    q("swe-t-mutex-semaphore", "swe", T, 2,
+      "What is the difference between a mutex and a semaphore?",
+      [("Mutex: one owner", "mutex|one thread|single owner|lock and unlock|ownership"),
+       ("Semaphore: a counter", "semaphore|counter|count|n threads|permits"),
+       ("Binary vs counting", "binary semaphore|counting semaphore"),
+       ("Use cases", "critical section|connection pool|limit|producer|consumer|signal")],
+      ["Which one has an owner?", "How would you allow at most five threads into a section?"],
+      "A mutex is a lock with a single owner: only one thread enters the critical section, and the thread that locks it must unlock it. "
+      "A semaphore is a counter of permits that lets up to N threads in; wait decrements the count and signal increments it, and any thread can "
+      "signal. A binary semaphore looks like a mutex but has no ownership; a counting semaphore suits limits such as a connection pool of five, "
+      "or producer and consumer signalling.",
+      mis=[("a mutex and a binary semaphore are exactly the same|mutex is the same as a binary semaphore",
+            "A binary semaphore has no owner, so any thread may signal it; a mutex must be released by the thread that locked it.")]),
+    q("swe-t-cpu-scheduling", "swe", T, 1,
+      "Explain common CPU scheduling algorithms and their trade-offs.",
+      [("First come first served", "fcfs|first come|first-come|arrival order"),
+       ("Shortest job first", "sjf|shortest job|shortest remaining"),
+       ("Round robin", "round robin|time slice|time quantum"),
+       ("Priority scheduling", "priority"),
+       ("Trade-offs: waiting time and starvation", "starvation|waiting time|convoy|aging|response time|fair")],
+      ["Start with the simplest: run jobs in arrival order.", "Which algorithm could leave a job waiting forever?"],
+      "First come first served runs jobs in arrival order; it is simple but one long job makes short ones wait, the convoy effect. Shortest job "
+      "first gives the lowest average waiting time but needs run-time estimates and can cause starvation. Round robin gives each job a time slice "
+      "(time quantum), which is fair with good response time but adds context switches. Priority scheduling runs important jobs first and uses "
+      "aging to prevent starvation.",
+      probes=[("Round robin", "What happens if the time quantum is very small, or very large?")]),
+]
 
-ALL = DSA + OOP + DBMS
+
+ALL = DSA + OOP + DBMS + OS
