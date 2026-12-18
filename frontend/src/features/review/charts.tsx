@@ -148,6 +148,13 @@ export function TrendChart({ points }: { points: ProgressPoint[] }) {
   )
 }
 
+/** Position of a timeline block in percent, at least 3% wide and never past the end of the bar. */
+export function spanStyle(start: number, end: number, total: number): { left: string; width: string } {
+  const width = Math.min(100, Math.max(3, ((end - start) / total) * 100))
+  const left = Math.min(Math.max(0, (start / total) * 100), 100 - width)
+  return { left: `${left}%`, width: `${width}%` }
+}
+
 /** Question timeline: when each question was asked/answered, with optional presence buckets. */
 export function Timeline({ report, onSelect }: { report: Report; onSelect: (ref: string) => void }) {
   const [table, setTable] = useState(false)
@@ -157,7 +164,8 @@ export function Timeline({ report, onSelect }: { report: Report; onSelect: (ref:
     const asked = report.timeline.find((e) => e.ref === q.ref && e.event === 'asked')
     const fu = q.followup ? report.timeline.filter((e) => e.ref === q.followup!.ref && e.event !== 'asked').at(-1) : undefined
     const done = fu ?? report.timeline.find((e) => e.ref === q.ref && e.event !== 'asked')
-    if (asked?.t_ms != null) spans.push({ ref: q.ref, start: asked.t_ms, end: done?.t_ms ?? asked.t_ms, status: q.status })
+    // A question that was on screen when the interview ended early has no answer time: leave it off the bar.
+    if (asked?.t_ms != null && q.status !== 'not_reached') spans.push({ ref: q.ref, start: asked.t_ms, end: done?.t_ms ?? asked.t_ms, status: q.status })
   }
   return (
     <div>
@@ -180,7 +188,7 @@ export function Timeline({ report, onSelect }: { report: Report; onSelect: (ref:
             {spans.map((s) => (
               <button key={s.ref} type="button" role="listitem" onClick={() => onSelect(s.ref)}
                 className={`absolute top-2 h-8 min-w-6 rounded-lg text-xs font-medium ${s.status === 'skipped' ? 'bg-warn-soft text-warn' : 'bg-accent text-on-accent'}`}
-                style={{ left: `${(s.start / total) * 100}%`, width: `${Math.max(3, ((s.end - s.start) / total) * 100)}%` }}
+                style={spanStyle(s.start, s.end, total)}
                 aria-label={`${s.ref}: ${duration(s.start)} to ${duration(s.end)}, ${s.status}`}>
                 {s.ref}
               </button>
