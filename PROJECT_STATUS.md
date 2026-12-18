@@ -28,7 +28,7 @@ The question bank then grew from 108 to 161 questions (bank 2026.12.2):
 - 25 computer-science fundamentals for software roles, common in campus interviews: data structures and algorithms (8), OOP (4), DBMS (5), operating systems (4) and computer networks (4).
 - 17 more technical questions for the other roles, mostly harder ones: AI/ML 4, data science 4, product 3, HR 3, general 3.
 - 7 design questions (two for software, one for each other role) and 4 behavioral questions.
-- New questions must pass a test: their own reference answer hits every expected concept, and a vague answer scores low. Older questions aren't held to this yet (5 software questions miss a concept on their own outline).
+- New questions must pass a test: their own reference answer hits every expected concept, and a vague answer scores low. 15 older questions now pass it too (5 software questions fixed, 10 more after a stemming fix so singular and plural forms match). 15 older technical/design questions in other roles still miss a concept on their own outline (find them by running `scoring.evaluate(q, q.outline)` for each question and listing `concepts_missing`); behavioral outlines are templates, not answers, so they are exempt.
 - STAR scoring now recognises about 25 more everyday action verbs ("found", "sent", "followed up"…).
 
 ## How to run
@@ -91,7 +91,7 @@ The question bank then grew from 108 to 161 questions (bank 2026.12.2):
 
 | Check | Result |
 |---|---|
-| Backend tests — `pytest` | **467 passed**: scoring fixtures, bank coverage and rotation, model answers of new questions, sessions, idempotency, blank and unreadable answers, documents, migrations, providers/router, coach (incl. common requests), deletion, CSP, active time, cross-origin isolation, asset 404s |
+| Backend tests — `pytest` | **498 passed**: scoring fixtures, bank coverage and rotation, model answers of new questions, sessions, idempotency, blank and unreadable answers, documents, migrations, providers/router, coach (incl. common requests), deletion, CSP, active time, cross-origin isolation, asset 404s |
 | Backend lint — `ruff check` | clean |
 | Frontend lint — `eslint .` | clean |
 | Frontend unit tests — `vitest run` | **46 passed** in 11 files: timeline placement, aggregation, Markdown safety, API errors, prefs, draft recovery and idempotent retry, coach retry, network guard, dictation engine choice and notices, browser speech-pack download (incl. timeout), pause segmenter |
