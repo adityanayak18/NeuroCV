@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from fastapi.testclient import TestClient
 
 from neurocv.core.config import Settings
@@ -277,3 +279,25 @@ def test_csp_limits_browser_network_to_this_server(client: TestClient) -> None:
         csp = client.get(path).headers.get("content-security-policy", "")
         assert "connect-src 'self' blob: data:;" in csp, path
         assert "frame-ancestors 'none'" in csp
+
+
+def test_cross_origin_isolation_headers(client: TestClient) -> None:
+    # Lets the on-device speech model use multi-threaded WebAssembly; safe because everything is same-origin.
+    h = client.get("/api/v1/health").headers
+    assert h.get("cross-origin-opener-policy") == "same-origin"
+    assert h.get("cross-origin-embedder-policy") == "require-corp"
+
+
+def test_missing_model_files_are_404_not_the_app_page(settings: Settings, tmp_path: Path) -> None:
+    dist = tmp_path / "dist"
+    (dist / "models" / "m").mkdir(parents=True)
+    (dist / "index.html").write_text("<!doctype html><title>app</title>")
+    (dist / "models" / "m" / "config.json").write_text("{}")
+    with TestClient(create_app(settings.model_copy(update={"frontend_dist": dist}))) as c:
+        ok = c.get("/models/m/config.json")
+        assert ok.status_code == 200 and ok.headers["content-type"].startswith("application/json")
+        for missing in ("/models/m/onnx/encoder.onnx", "/ort/ort-wasm-simd-threaded.wasm", "/mediapipe/wasm/x.wasm"):
+            r = c.get(missing)
+            assert r.status_code == 404, missing
+            assert "html" not in r.headers["content-type"]
+        assert c.get("/history").text.startswith("<!doctype html>")  # client-side routes still get the app

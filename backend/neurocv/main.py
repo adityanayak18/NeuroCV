@@ -24,6 +24,8 @@ from neurocv.services.llm_router import Router
 
 log = logging.getLogger("neurocv")
 API = "/api/v1"
+# Static folders that hold optional downloaded models and runtimes (see frontend/scripts/setup-assets.mjs).
+ASSET_DIRS = ("models/", "ort/", "mediapipe/")
 
 
 CSP = ("connect-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; "
@@ -103,8 +105,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 return JSONResponse(status_code=404, content=AppError(404, "NOT_FOUND", "Unknown API route.", "Check the URL.").body())
             target = (dist / path).resolve()
             if path and target.is_file() and dist.resolve() in target.parents:
-                headers = {"Cache-Control": "public, max-age=31536000, immutable"} if path.startswith("assets/") else {}
+                headers = {"Cache-Control": "public, max-age=31536000, immutable"} if path.startswith("assets/") \
+                    else {"Cache-Control": "no-cache"}
                 return FileResponse(target, headers=headers)
+            if path.startswith(ASSET_DIRS):
+                # A missing model or runtime file must be a real 404, not the app page, so the UI can say so.
+                return Response(status_code=404, content="Not installed. Run scripts\\setup.ps1.", media_type="text/plain")
             return FileResponse(index, headers={"Cache-Control": "no-cache"})
 
     return app
