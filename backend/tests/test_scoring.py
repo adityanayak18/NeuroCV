@@ -147,3 +147,10 @@ def test_reordered_words_must_stay_close_and_in_one_sentence() -> None:
     idx = ALL_QUESTIONS["swe-t-sql-index"]
     e = evaluate(idx, "Lookups are what this is about. The cache is faster than the disk, and the table has many rows.")
     assert "Faster lookups" not in e.concepts_hit
+
+
+def test_dimension_reasons_read_naturally() -> None:
+    e = evaluate(HASH, "A hash map stores keys and values in buckets.")
+    reasons = [d["note"] for d in e.to_dict()["dims"]]
+    assert not any("signal(s)" in r for r in reasons)
+    assert any(r.endswith("none found") for r in reasons)

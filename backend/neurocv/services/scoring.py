@@ -127,6 +127,11 @@ class Match:
     sentence_index: int | None = None
 
 
+def _found(what: str, n: int) -> str:
+    """Plain wording for the 'Why' column, e.g. "Trade-offs or limitations: none found"."""
+    return f"{what}: {'none' if n == 0 else n} found"
+
+
 def _sentence_of(i: int, sent_bounds: list[int]) -> int | None:
     return next((k for k, b in enumerate(sent_bounds) if i < b), None)
 
@@ -443,8 +448,8 @@ def evaluate(question: Question, answer: str | None, skipped: bool = False) -> E
         raw = {
             "correctness": (corr, f"Covered {len(ev.concepts_hit)} of {len(question.concepts)} expected concepts"
                             + (f"; {len(ev.misconceptions)} misconception(s) noted" if ev.misconceptions else "")),
-            "reasoning": (min(reasoning, corr + 1), f"{reason_n} reasoning signal(s): explanations, steps or examples"),
-            "tradeoffs": (min(trade, corr + 1), f"{t_hits} trade-off or limitation signal(s)"),
+            "reasoning": (min(reasoning, corr + 1), _found("Explanations, steps or examples", reason_n)),
+            "tradeoffs": (min(trade, corr + 1), _found("Trade-offs or limitations", t_hits)),
             "clarity": (min(clarity, corr + 2), f"Average sentence length {avg_len:.0f} words"),
         }
         evidence_idx += r_idx + t_idx
@@ -474,11 +479,11 @@ def evaluate(question: Question, answer: str | None, skipped: bool = False) -> E
         reflection = 0 if ref_hits == 0 else 3 if ref_hits == 1 else 4
         cap = 4 if relevant and ev.concepts_hit else (3 if relevant else 1)
         raw = {
-            "situation": (min(situation, cap), f"{sit_hits} context signal(s)"),
-            "task": (min(task, cap), f"{task_hits} responsibility or goal signal(s)"),
+            "situation": (min(situation, cap), _found("Context details", sit_hits)),
+            "task": (min(task, cap), _found("Your responsibility or goal", task_hits)),
             "action": (min(action, cap), action_note),
-            "result": (min(result, cap), "Outcome with a figure" if has_num and res_hits else f"{res_hits} outcome signal(s)"),
-            "reflection": (min(reflection, cap), f"{ref_hits} reflection signal(s)"),
+            "result": (min(result, cap), "Outcome with a figure" if has_num and res_hits else _found("Outcomes", res_hits)),
+            "reflection": (min(reflection, cap), _found("Lessons or reflection", ref_hits)),
         }
         evidence_idx += sit_idx + task_idx + action_sents + res_idx + ref_idx
     else:  # design
@@ -493,10 +498,10 @@ def evaluate(question: Question, answer: str | None, skipped: bool = False) -> E
         failure = 0 if f_hits == 0 else 2 if f_hits == 1 else 3 if f_hits <= 3 else 4
         cap = 4 if relevant else 1
         raw = {
-            "requirements": (min(requirements, cap), f"{req_hits} requirement or constraint signal(s)"),
+            "requirements": (min(requirements, cap), _found("Requirements or constraints", req_hits)),
             "architecture": (min(architecture, cap), f"Covered {len(ev.concepts_hit)} of {len(question.concepts)} key parts"),
-            "alternatives": (min(alternatives, architecture + 1, cap), f"{t_hits} alternative or trade-off signal(s)"),
-            "failure": (min(failure, architecture + 1, cap), f"{f_hits} risk or failure-handling signal(s)"),
+            "alternatives": (min(alternatives, architecture + 1, cap), _found("Alternatives or trade-offs", t_hits)),
+            "failure": (min(failure, architecture + 1, cap), _found("Risks or failure handling", f_hits)),
         }
         evidence_idx += req_idx + comp_idx + t_idx + f_idx
 
