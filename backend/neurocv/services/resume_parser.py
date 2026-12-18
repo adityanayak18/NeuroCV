@@ -128,12 +128,16 @@ def find_projects(text: str) -> list[dict[str, str]]:
         if in_proj:
             stripped = _BULLET.sub("", line)
             # Titles: short lines, often "Name | tech" or "Name – description".
-            title = re.split(r"\s[|–—-]\s|:\s", stripped, maxsplit=1)[0].strip()
+            parts = re.split(r"\s[|–—-]\s|:\s", stripped, maxsplit=1)
+            title = parts[0].strip()
+            rest = parts[1].strip() if len(parts) > 1 else ""
             if 2 <= len(title) <= 70 and not _BULLET.match(line) and len(title.split()) <= 9:
-                summary = ""
-                if i + 1 < len(lines):
-                    summary = _BULLET.sub("", lines[i + 1].strip())[:200]
-                projects.append({"name": title, "summary": summary})
+                # The description is on the same line, or in the bullet right below. A plain next line is usually
+                # the next project's title or a new section, so it is not borrowed.
+                summary = rest if len(rest) >= 8 else ""
+                if not summary and i + 1 < len(lines) and _BULLET.match(lines[i + 1]):
+                    summary = _BULLET.sub("", lines[i + 1].strip())
+                projects.append({"name": title, "summary": summary[:200]})
             if len(projects) >= 8:
                 break
     return projects
