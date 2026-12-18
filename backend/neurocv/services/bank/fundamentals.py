@@ -159,4 +159,71 @@ OOP = [
       probes=[("Liskov substitution", "Why is Square extending Rectangle a classic Liskov problem?")]),
 ]
 
-ALL = DSA + OOP
+DBMS = [
+    q("swe-t-normalization", "swe", T, 2,
+      "What is database normalization? Explain 1NF, 2NF and 3NF, and when you might denormalize.",
+      [("Purpose: remove redundancy", "redundan|duplicate data|anomal|update anomaly|consistency"),
+       ("First normal form", "1nf|first normal form|atomic|single value|repeating group"),
+       ("Second normal form", "2nf|second normal form|partial dependency|whole key|composite key"),
+       ("Third normal form", "3nf|third normal form|transitive dependency|non-key"),
+       ("Denormalization trade-off", "denormaliz|denormalis|join|read performance|faster reads|reporting")],
+      ["Start with the problem: what goes wrong when data is duplicated?", "Go one normal form at a time."],
+      "Normalization organises tables to remove redundancy and update anomalies, so each fact is stored once. 1NF: every column holds an "
+      "atomic single value with no repeating group. 2NF: no partial dependency, so every non-key column depends on the whole composite key. "
+      "3NF: no transitive dependency, so non-key columns depend only on the key. You might denormalize a reporting table to avoid expensive "
+      "joins and get faster reads, accepting duplicate data you must keep in sync.",
+      probes=[("Second normal form", "Give a table that is in 1NF but not 2NF.")]),
+    q("swe-t-acid", "swe", T, 1,
+      "What are ACID properties of a database transaction? Explain each with a bank transfer example.",
+      [("Atomicity", "atomic|all or nothing|roll back|rollback"),
+       ("Consistency", "consisten|constraint|valid state|rules"),
+       ("Isolation", "isolat|concurrent|at the same time|interfere"),
+       ("Durability", "durab|commit|survive|crash|power failure|written to disk"),
+       ("Transfer example", "transfer|debit|credit|account|balance")],
+      ["Imagine moving money from account A to account B.", "What if the system crashes halfway?"],
+      "In a transfer that does a debit from account A and a credit to account B: atomicity means all or nothing, so a failure halfway rolls back "
+      "the debit. Consistency means the transaction keeps constraints valid, such as no negative balance. Isolation means concurrent transfers "
+      "don't interfere with each other. Durability means once you commit, the result survives a crash or power failure.",
+      probes=[("Isolation", "Two transfers read the same balance at the same time. What can go wrong?")]),
+    q("swe-t-sql-nosql", "swe", T, 2,
+      "When would you choose a SQL database over a NoSQL database, and vice versa?",
+      [("Relational schema and joins", "schema|relational|tables|join|relationship"),
+       ("Transactions and consistency", "transaction|acid|strong consisten|consistency"),
+       ("Flexible data model", "flexible|schemaless|document|key-value|json|unstructured"),
+       ("Horizontal scale", "horizontal|scale out|shard|distributed|high write"),
+       ("Choosing by access pattern", "access pattern|query pattern|use case|depends|choose")],
+      ["Think about the shape of the data and how you will query it.", "What do you give up for easy horizontal scale?"],
+      "Choose SQL when data is relational with a clear schema, you need joins across relationships, and you need ACID transactions and strong "
+      "consistency, as in payments or orders. Choose NoSQL, such as a document or key-value store, for a flexible data model like JSON events, "
+      "very high write volume or easy horizontal scale out with sharding, often accepting weaker consistency. Decide from the access pattern; "
+      "many systems use both.",
+      mis=[("nosql is always faster|sql cannot scale|sql doesn't scale", "Neither is always faster; SQL databases scale well for most products, and NoSQL trades features for specific access patterns.")]),
+    q("swe-t-sql-joins", "swe", T, 1,
+      "Explain the different types of SQL joins with an example.",
+      [("Inner join", "inner join|only matching|match in both"),
+       ("Left join", "left join|left outer|all rows from the left|null"),
+       ("Right or full join", "right join|full join|full outer|all rows from both"),
+       ("Join condition", "join on|joined on|join key|foreign key|matching column|customer_id"),
+       ("Example tables", "customers|orders|employees|departments|students")],
+      ["Use two small tables, for example customers and orders.", "What happens to a customer with no orders?"],
+      "With customers and orders joined on customer_id (a foreign key): an inner join returns only matching rows in both tables. A left join "
+      "keeps all rows from the left table, customers, with NULL order columns where there is no match. A right join does the opposite, and a "
+      "full outer join keeps all rows from both tables. A cross join pairs every row with every row.",
+      probes=[("Left join", "How would you find customers who have never placed an order?")]),
+    q("swe-t-isolation-levels", "swe", T, 3,
+      "Explain transaction isolation levels and the anomalies each one prevents.",
+      [("Dirty read", "dirty read|uncommitted"),
+       ("Non-repeatable read", "non-repeatable|nonrepeatable|read twice|different value"),
+       ("Phantom read", "phantom|new rows|range"),
+       ("Isolation levels", "read committed|repeatable read|serializable|read uncommitted|snapshot"),
+       ("Performance trade-off", "lock|performance|throughput|concurrency|slower|trade-off|tradeoff")],
+      ["Name the anomalies first, then the levels that stop them.", "What does stronger isolation cost?"],
+      "A dirty read sees another transaction's uncommitted data. A non-repeatable read gets a different value when it reads the same row twice. "
+      "A phantom read sees new rows appear in a range query. Read uncommitted allows all three; read committed stops dirty reads; repeatable "
+      "read also stops non-repeatable reads; serializable stops phantoms too. Stronger levels use more locks or snapshot checks, so they reduce "
+      "concurrency and throughput: the trade-off is correctness against performance.",
+      probes=[("Performance trade-off", "Which level would you pick for a ticket-booking system, and why?")]),
+]
+
+
+ALL = DSA + OOP + DBMS
