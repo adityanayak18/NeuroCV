@@ -107,4 +107,56 @@ DSA = [
       probes=[("Streaming or memory", "The numbers arrive as an endless stream. Which approach still works?")]),
 ]
 
-ALL = DSA
+OOP = [
+    q("swe-t-oop-pillars", "swe", T, 1,
+      "Explain the four pillars of object-oriented programming with an example.",
+      [("Encapsulation", "encapsulat|hide the data|private field|getter|setter|data hiding"),
+       ("Abstraction", "abstraction|abstract|hide the detail|hiding complexity|interface"),
+       ("Inheritance", "inherit|subclass|child class|parent class|base class|extends|is-a"),
+       ("Polymorphism", "polymorphism|polymorphic|same method|override|overload|many forms"),
+       ("Concrete example", "example|bank account|shape|animal|vehicle|employee")],
+      ["Name all four, then show them on one small example.", "Try a Shape or BankAccount class."],
+      "Encapsulation keeps data and the methods that change it together and hides the data behind private fields, as in a BankAccount whose "
+      "balance changes only through deposit and withdraw. Abstraction exposes what an object does while hiding the detail of how. "
+      "Inheritance lets a child class reuse a parent class, for example SavingsAccount extends Account (an is-a relationship). "
+      "Polymorphism means one call works in many forms: shape.area() runs the right override for a Circle or a Square.",
+      probes=[("Abstraction", "How is abstraction different from encapsulation?")]),
+    q("swe-t-abstract-interface", "swe", T, 2,
+      "What is the difference between an abstract class and an interface? When would you use each?",
+      [("Abstract class can hold state and code", "abstract class|shared code|common code|fields|state|constructor|partial implementation"),
+       ("Interface is a contract", "interface|contract|capability|can-do|method signature"),
+       ("Multiple inheritance", "multiple interfaces|implement several|implement many|only one class|single inheritance|extend one"),
+       ("When to choose which", "related classes|unrelated classes|choose|prefer|use an interface when|use an abstract class when")],
+      ["Think about what each one is allowed to contain.", "How many of each can one class extend or implement?"],
+      "An abstract class is a partial implementation: it can hold state, fields, a constructor and shared code for related classes, but a class "
+      "can extend only one (single inheritance in Java or C#). An interface is a contract of method signatures describing a capability; a class "
+      "can implement several. Use an abstract class when related classes share common code, and an interface when unrelated classes need the "
+      "same capability, such as Comparable.",
+      alts=["Mentioning that modern Java interfaces can have default methods is a good nuance."]),
+    q("swe-t-overload-override", "swe", T, 1,
+      "What is the difference between method overloading and method overriding?",
+      [("Overloading", "overload|same name different parameters|different signature|different arguments"),
+       ("Overriding", "overrid|subclass|child class|redefine|same signature"),
+       ("Compile time vs run time", "compile time|compile-time|static|run time|runtime|dynamic dispatch|late binding"),
+       ("Example", "example|add(int|print|area|speak|sound")],
+      ["Which one happens inside one class, and which needs a subclass?", "When is the method to call decided for each?"],
+      "Overloading means the same name with different parameters in one class, like add(int, int) and add(double, double); the compiler "
+      "picks the version at compile time. Overriding means a subclass redefines a parent method with the same signature, like Dog overriding "
+      "speak(); the version is chosen at run time through dynamic dispatch, which is runtime polymorphism.",
+      probes=[("Compile time vs run time", "If a Dog is stored in an Animal variable, whose speak() runs, and why?")]),
+    q("swe-t-solid", "swe", T, 3,
+      "Explain the SOLID principles. Pick one and show how breaking it causes problems.",
+      [("Single responsibility", "single responsibility|one reason to change|one responsibility"),
+       ("Open/closed", "open closed|open/closed|open for extension|closed for modification"),
+       ("Liskov substitution", "liskov|substitut|subtype"),
+       ("Interface segregation", "interface segregation|small interfaces|focused interfaces|fat interface"),
+       ("Dependency inversion", "dependency inversion|depend on abstraction|dependency injection|inject")],
+      ["Go letter by letter: S, O, L, I, D.", "Pick a class you know that does too much."],
+      "Single responsibility: a class has one reason to change. Open/closed: open for extension, closed for modification. Liskov substitution: "
+      "a subtype must work wherever its parent is expected. Interface segregation: prefer small focused interfaces over a fat interface. "
+      "Dependency inversion: depend on abstractions, usually through dependency injection. Breaking single responsibility, for example a "
+      "ReportService that also formats emails and saves files, means any change risks breaking unrelated features and makes testing hard.",
+      probes=[("Liskov substitution", "Why is Square extending Rectangle a classic Liskov problem?")]),
+]
+
+ALL = DSA + OOP
