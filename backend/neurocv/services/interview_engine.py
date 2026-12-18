@@ -300,6 +300,8 @@ async def submit_answer(db: AsyncSession, s: InterviewSession, turn_id: str, bod
     if t.status != "asked":
         raise _stale(t)
     text = body.text.strip()
+    if not text:
+        raise AppError(422, "EMPTY_ANSWER", "The answer is empty.", "Write an answer first, or use Skip.")
     if len(text) > max_chars:
         raise AppError(422, "ANSWER_TOO_LONG", f"Answers are limited to {max_chars} characters.",
                        "Shorten your answer; your text is still in the editor.")

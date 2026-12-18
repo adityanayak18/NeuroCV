@@ -301,3 +301,14 @@ def test_missing_model_files_are_404_not_the_app_page(settings: Settings, tmp_pa
             assert r.status_code == 404, missing
             assert "html" not in r.headers["content-type"]
         assert c.get("/history").text.startswith("<!doctype html>")  # client-side routes still get the app
+
+
+def test_blank_answer_is_rejected_and_the_turn_stays_open(client: TestClient) -> None:
+    s = start(client)
+    r = client.post(f"/api/v1/sessions/{s['id']}/turns/{s['current_turn_id']}/answer",
+                    json={"text": "  \n\t ", "idempotency_key": key("a")})
+    assert r.status_code == 422 and r.json()["error"]["code"] == "EMPTY_ANSWER"
+    again = client.get(f"/api/v1/sessions/{s['id']}").json()
+    assert again["current_turn_id"] == s["current_turn_id"]
+    after = answer(client, again, STRONG_TECH)
+    assert next(t for t in after["turns"] if t["id"] == s["current_turn_id"])["status"] == "answered"
