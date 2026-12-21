@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import random
 from collections.abc import Mapping
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy.exc import IntegrityError
@@ -171,7 +171,7 @@ def turn_active_ms(t: QuestionTurn) -> int | None:
     inflate the session length."""
     if not t.asked_at or not t.answered_at:
         return None
-    wall = max(0, int((t.answered_at - t.asked_at).total_seconds() * 1000))
+    wall = max(0, (t.answered_at - t.asked_at) // timedelta(milliseconds=1))
     measured = t.elapsed_ms if t.elapsed_ms is not None else wall
     return max(0, min(measured, wall, TURN_TIME_CAP_MS))
 
