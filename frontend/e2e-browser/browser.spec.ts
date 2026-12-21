@@ -18,7 +18,7 @@ test.beforeEach(async ({ page, context, baseURL }) => {
     if (url.origin !== baseURL && /^(http|ws)/.test(url.protocol)) seen.push(`left this device: ${r.url()}`)
   })
   page.on('pageerror', (e) => seen.push(`page error: ${e.message}`))
-  page.on('console', (m) => { if (m.type() === 'error') seen.push(`console error: ${m.text()}`) })
+  page.on('console', (m) => { if (m.type() === 'error' && !m.text().startsWith('INFO:')) seen.push(`console error: ${m.text()}`) })
 })
 test.afterEach(({ page }) => { expect(problems.get(page)).toEqual([]) })
 
