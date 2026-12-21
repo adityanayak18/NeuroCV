@@ -119,3 +119,19 @@ def test_prose_job_requirements_are_split_into_items() -> None:
     assert find_requirements(jd) == ["2+ years with Python", "experience with PostgreSQL",
                                      "knowledge of Docker and Kubernetes", "strong communication"]
     assert find_requirements("- Experience with REST APIs\n- Familiarity with CI/CD") == ["Experience with REST APIs", "Familiarity with CI/CD"]
+
+
+def test_windows_text_with_accents_is_not_read_as_utf16() -> None:
+    from neurocv.services.resume_parser import decode_text
+    for text in ("Projets réalisés: Python, SQL", "Projets réalisés: Python, SQL."):  # odd and even byte lengths
+        assert decode_text(text.encode("cp1252")) == text
+        assert decode_text(text.encode("utf-16")) == text
+        assert decode_text(text.encode("utf-8-sig")) == text
+
+
+def test_joined_letters_from_pdfs_are_split() -> None:
+    from neurocv.services.resume_parser import analyse, decode_text
+    text = decode_text("Projects\nTra\ufb03c Sign Classi\ufb01er\nSkills\nTensor\ufb02ow".encode())
+    found = analyse(text, "resume")
+    assert found["skills"] == ["TensorFlow"]
+    assert found["projects"][0]["name"] == "Traffic Sign Classifier"
