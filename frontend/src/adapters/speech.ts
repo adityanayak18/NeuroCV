@@ -9,6 +9,7 @@
  *   needs a separate explicit opt-in and is blocked in strict local mode.
  */
 
+import { naturalVoiceSpeaking, speakNaturally, stopNaturalVoice, type SpeakResult } from './naturalVoice'
 import { pulseSpeech } from '../studio/sceneBus'
 
 type SRConstructor = (new () => SpeechRecognitionLike) & {
@@ -88,15 +89,36 @@ export function synthesisSupported(): boolean {
   return 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined'
 }
 
-/** Speak text with a local voice. Resolves when finished or cancelled. */
-export function speak(text: string, opts: { strictLocal: boolean; onStart?: () => void } = { strictLocal: true }): Promise<'done' | 'unavailable' | 'cancelled'> {
+export interface SpeakOptions {
+  strictLocal: boolean
+  /** Natural voice to use. Without it, or when it isn't installed, the browser's own voice speaks. */
+  voice?: string
+  gender?: 'female' | 'male'
+  onStart?: () => void
+}
+
+/** Speak text. Resolves when finished or cancelled; 'blocked' when the browser wants a click first. */
+export async function speak(text: string, opts: SpeakOptions = { strictLocal: true }): Promise<SpeakResult> {
+  if (opts.voice) {
+    const r = await speakNaturally(text, opts.voice, opts.onStart)
+    if (r !== 'unavailable') return r
+  }
+  return speakWithBrowser(text, opts)
+}
+
+const FEMALE = /zira|jenny|aria|samantha|susan|hazel|heera|female|catherine|karen|moira|tessa/i
+const MALE = /david|mark|guy|daniel|george|ravi|male|james|richard|alex\b|fred/i
+
+/** The browser's own voice. `gender` picks a matching system voice when there is one. */
+function speakWithBrowser(text: string, opts: SpeakOptions): Promise<SpeakResult> {
   return new Promise((resolve) => {
     if (!synthesisSupported()) return resolve('unavailable')
     const voices = opts.strictLocal ? localVoices() : speechSynthesis.getVoices().filter((v) => v.lang.startsWith('en'))
     if (!voices.length) return resolve('unavailable')
     speechSynthesis.cancel()
     const u = new SpeechSynthesisUtterance(text)
-    u.voice = voices.find((v) => v.default) ?? voices[0]!
+    const wanted = opts.gender === 'female' ? voices.find((v) => FEMALE.test(v.name)) : opts.gender === 'male' ? voices.find((v) => MALE.test(v.name) && !/female/i.test(v.name)) : undefined
+    u.voice = wanted ?? voices.find((v) => v.default) ?? voices[0]!
     u.rate = 1
     u.onstart = () => opts.onStart?.()
     u.onboundary = () => pulseSpeech() // real synthesis events, not an invented waveform
@@ -107,11 +129,12 @@ export function speak(text: string, opts: { strictLocal: boolean; onStart?: () =
 }
 
 export function stopSpeaking(): void {
+  stopNaturalVoice()
   if (synthesisSupported()) speechSynthesis.cancel()
 }
 
 export function isSpeaking(): boolean {
-  return synthesisSupported() && speechSynthesis.speaking
+  return naturalVoiceSpeaking() || (synthesisSupported() && speechSynthesis.speaking)
 }
 
 export interface DictationHandle {

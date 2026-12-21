@@ -12,6 +12,7 @@ import type {
   ServerSettings,
   SessionConfig,
   SessionView,
+  SpeechClip,
   TelemetryMetrics,
 } from './types'
 import { readStore, writeStore } from './storage'
@@ -121,6 +122,9 @@ export const api = {
   progress: () => request<{ points: ProgressPoint[]; rubric_versions: string[]; note: string | null }>('GET', '/progress'),
   compare: (a: string, b: string) => request<CompareResult>('GET', `/compare?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`),
   clearAll: () => request<{ deleted: Record<string, number>; note: string }>('DELETE', '/data'),
+  voiceStatus: () => request<{ available: boolean; voices: string[]; shapes: string[]; max_chars: number }>('GET', '/voice'),
+  prepareVoice: () => request<{ ready: boolean }>('POST', '/voice/prepare'),
+  speech: (text: string, voice: string) => request<SpeechClip>('POST', '/voice/speech', { text, voice }),
   threads: () => request<{ threads: CoachThread[]; capability: string }>('GET', '/coach/threads'),
   createThread: (session_ids: string[], title = 'Coaching') => request<CoachThread>('POST', '/coach/threads', { session_ids, title }),
   thread: (id: string) => request<CoachThread>('GET', `/coach/threads/${id}`),

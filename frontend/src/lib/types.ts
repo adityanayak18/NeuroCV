@@ -46,6 +46,14 @@ export interface Evaluation {
   combined_with_followup?: boolean
 }
 
+/** Speech from the local voice service. `visemes` is [start seconds, mouth-shape index] in time order. */
+export interface SpeechClip {
+  sample_rate: number
+  seconds: number
+  visemes: [number, number][]
+  audio: string
+}
+
 export interface Turn {
   id: string
   position: number
