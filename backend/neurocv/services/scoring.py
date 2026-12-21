@@ -72,6 +72,9 @@ for _r in RUBRICS.values():
     assert sum(d["weight"] for d in _r["dimensions"]) == 100
 
 WEIGHTS = {m: {d["key"]: d["weight"] for d in r["dimensions"]} for m, r in RUBRICS.items()}
+SCORING_NOTE = ("Each applicable dimension is graded 0–4. Question score = Σ(weight × grade/4) ÷ Σ(applicable weights) × 100. "
+                "Session estimate = equal average of reached primary questions (skipped = 0); needs at least half "
+                "of planned questions assessed. Presence observations never affect scores.")
 LABELS = {m: {d["key"]: d["label"] for d in r["dimensions"]} for m, r in RUBRICS.items()}
 
 # ---------------------------------------------------------------- text utilities

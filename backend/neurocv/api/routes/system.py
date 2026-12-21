@@ -16,7 +16,7 @@ from neurocv.db.migrations import HEAD, current_version
 from neurocv.db.models import utcnow
 from neurocv.services import bank, resume_parser
 from neurocv.services.providers import build_providers
-from neurocv.services.scoring import RUBRIC_VERSION, RUBRICS
+from neurocv.services.scoring import RUBRIC_VERSION, RUBRICS, SCORING_NOTE
 
 router = APIRouter(tags=["system"])
 
@@ -55,10 +55,7 @@ async def capabilities(st: AppState = Depends(state), pid: str = Depends(profile
 
 @router.get("/rubrics")
 async def rubrics() -> dict:
-    return {"version": RUBRIC_VERSION, "rubrics": RUBRICS,
-            "scoring": "Each applicable dimension is graded 0–4. Question score = Σ(weight × grade/4) ÷ Σ(applicable weights) × 100. "
-                       "Session estimate = equal average of reached primary questions (skipped = 0); needs at least half "
-                       "of planned questions assessed. Presence observations never affect scores."}
+    return {"version": RUBRIC_VERSION, "rubrics": RUBRICS, "scoring": SCORING_NOTE}
 
 
 @router.get("/usage")
