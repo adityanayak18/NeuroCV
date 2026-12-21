@@ -1,13 +1,13 @@
 /**
- * The interviewer's natural voice. NeuroCV's own server on this computer turns the text into speech; nothing goes to
- * the internet and no audio is saved. Clips arrive with mouth-shape timings, so the character's lips follow the sound
+ * The interviewer's natural voice. In the PC version NeuroCV's own server on this computer turns the text into speech;
+ * nothing goes to the internet and no audio is saved. Without a server, recorded lines are played. Clips arrive with mouth-shape timings, so the character's lips follow the sound
  * that is actually playing.
  */
 import { api, ApiError } from '../lib/api'
 import type { SpeechClip } from '../lib/types'
 import { pulseSpeech, sceneBus } from '../studio/sceneBus'
-
-interface Clip { samples: Float32Array; rate: number; visemes: [number, number][] }
+import { SERVERLESS } from '../lib/edition'
+import { recordedClip, recordedLines, type Clip } from './recordedVoice'
 
 const MAX_CLIPS = 40
 const clips = new Map<string, Promise<Clip>>()
@@ -17,6 +17,7 @@ let current: { stop: () => void } | null = null
 
 /** Is the natural voice installed? Asked once; a failed request is asked again next time. */
 export function naturalVoiceAvailable(): Promise<boolean> {
+  if (SERVERLESS) return Promise.resolve(true)
   status ??= api.voiceStatus().then((s) => s.available, () => { status = null; return false })
   return status
 }
@@ -32,6 +33,9 @@ export function sentences(text: string): string[] {
   }
   return out.flatMap((s) => (s.length <= 400 ? [s] : s.match(/.{1,380}(?:[,;:]?\s|$)/g)?.map((x) => x.trim()) ?? [s.slice(0, 400)]))
 }
+
+/** What to fetch and play one after the other. Null when it can't be said with this voice. */
+const pieces = async (text: string, voice: string): Promise<string[] | null> => (SERVERLESS ? recordedLines(text, voice) : sentences(text))
 
 function decode(c: SpeechClip): Clip {
   const raw = atob(c.audio)
@@ -60,10 +64,13 @@ function clip(text: string, voice: string, urgent: boolean): Promise<Clip> {
   const key = `${voice}|${text}`
   let p = clips.get(key)
   if (!p) {
-    p = new Promise<Clip>((resolve, reject) => {
-      waiting.push({ key, urgent, run: () => api.speech(text, voice).then(decode).then(resolve, reject) })
-    })
-    void work()
+    if (SERVERLESS) p = recordedClip(text, voice)
+    else {
+      p = new Promise<Clip>((resolve, reject) => {
+        waiting.push({ key, urgent, run: () => api.speech(text, voice).then(decode).then(resolve, reject) })
+      })
+      void work()
+    }
     p.catch(() => clips.delete(key))
     clips.set(key, p)
     if (clips.size > MAX_CLIPS) clips.delete(clips.keys().next().value!)
@@ -74,7 +81,8 @@ function clip(text: string, voice: string, urgent: boolean): Promise<Clip> {
 /** Get speech ready ahead of time. Failures are ignored here and handled when it is actually spoken. */
 export async function prepareSpeech(text: string, voice: string): Promise<void> {
   if (!(await naturalVoiceAvailable())) return
-  for (const s of sentences(text)) await clip(s, voice, false).catch(() => undefined)
+  const parts = await pieces(text, voice).catch(() => null)
+  for (const s of parts ?? []) await clip(s, voice, false).catch(() => undefined)
 }
 
 export function forgetSpeech(): void { clips.clear() }
@@ -126,7 +134,9 @@ export async function speakNaturally(text: string, voice: string, onStart?: () =
     if (cancelled) return 'cancelled'
     if (ctx.state !== 'running') return 'blocked'
     const audio = ctx
-    const parts = sentences(text)
+    const parts = await pieces(text, voice)
+    if (cancelled) return 'cancelled'
+    if (!parts) return 'unavailable'
     parts.forEach((p) => void clip(p, voice, true).catch(() => undefined)) // all queued now, in order
     let next = 0
     let started = false
