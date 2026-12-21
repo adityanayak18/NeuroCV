@@ -22,6 +22,7 @@ $env:WRANGLER_SEND_METRICS = 'false'
 
 function Step($name, $dir, [scriptblock]$cmd) {
   Write-Host "`n==> $name" -ForegroundColor Cyan
+  $ErrorActionPreference = 'Continue'  # tools print notes to the error stream; the exit code below decides
   Push-Location $dir
   try { & $cmd; if ($LASTEXITCODE -ne 0) { throw "$name failed. Nothing after this step was done." } } finally { Pop-Location }
 }
