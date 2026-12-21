@@ -125,12 +125,22 @@ cd backend; .\.venv\Scripts\python.exe -m pytest -q
 cd frontend; npm test; npm run lint; npm run build; npx playwright test
 ```
 
-### The browser-only version
+### The online edition
 
-`frontend/src/engine` holds the same interview logic in TypeScript, for the hosted version ([plan](docs/DEPLOYMENT_PLAN.md)). It needs no Python and saves interviews in the browser. The natural voices aren't in it yet, so it uses the browser's own voice.
+`npm run build:online` makes the public website: no Python, Google sign-in, interviews saved in the person's account. To publish it, follow [docs/GO_LIVE.md](docs/GO_LIVE.md). To test everything and upload nothing:
 
 ```powershell
-cd frontend; npm run build:browser; npm run preview:browser
+.\scripts\deploy-online.ps1 -Check
+```
+
+The database tests need Java 21. The copy inside Android Studio or Eclipse is used when there is one.
+
+`npm run build:browser` makes the same without accounts, saving in the browser. `frontend/src/lib/edition.ts` explains the three editions.
+
+The interviewers' lines are recordings. After adding or changing questions, record the new lines and delete unused ones:
+
+```powershell
+cd backend; .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt; .\.venv\Scripts\python.exe tools\record_voices.py --prune
 ```
 
 Python stays the source of truth. After changing scoring, questions, reports, the coach or resume reading, change both versions, then export and compare:
@@ -159,9 +169,11 @@ frontend/  React 19 + TypeScript (strict) + Vite + Tailwind 4 + Motion + three.j
   src/studio         3D/2D interviewer presence (sceneBus keeps per-frame data out of React); `characters.ts` lists the interviewers
   src/engine         the interview logic without a server (browser-only version); parity/ compares it with Python
   src/adapters       speech, microphone level, on-device face analysis (MediaPipe in a worker)
-  e2e/               Playwright journeys; e2e-browser/ for the browser-only version
-scripts/   setup.ps1, start.ps1, dev.ps1, check.ps1
-docs/      LICENSES.md (third-party licence inventory)
+  e2e/               Playwright journeys; e2e-browser/ and e2e-online/ for the editions without a server
+  src/online         sign-in, database, privacy pages (online edition only); recordings/ has the voices
+hosting/   database rules and their tests, publishing tools, backups
+scripts/   setup.ps1, start.ps1, dev.ps1, check.ps1, deploy-online.ps1
+docs/      GO_LIVE.md, DEPLOYMENT_PLAN.md, LICENSES.md (third-party licence inventory)
 ```
 
 The API surface is `/api/v1`. The machine-readable spec is at `/api/v1/openapi.json`. There is no interactive docs page, because FastAPI's default loads assets from a CDN.
