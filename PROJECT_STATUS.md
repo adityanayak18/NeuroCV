@@ -12,7 +12,7 @@ The code is in the owner's **private** GitHub repo `adityanayak18/NeuroCV` (bran
 
 Since the milestones:
 
-- **2026-12-21: the interview logic also runs in the browser** (step 1 of `docs/DEPLOYMENT_PLAN.md`), with results identical to Python. See "Browser engine" below.
+- **2026-12-21: the online edition is built and tested** (steps 1–4 of `docs/DEPLOYMENT_PLAN.md`). Publishing waits for the owner's Firebase and Cloudflare accounts: `docs/GO_LIVE.md`. See "Browser engine" and "Online edition" below.
 - **2026-12-21: people interview you face to face.** Two women (Maya, Claire) and two men (Daniel, Martin), each with their own face, body and natural voice. One is picked at random per interview; the owner asked for this in place of the orb and the robotic browser voice. See "Interviewers" below.
 - 2026-12-18: dictation works on-device in any modern browser through NeuroCV's own speech model.
 
@@ -104,17 +104,28 @@ The question bank then grew from 108 to 161 questions (bank 2026.12.2):
 
 ## Browser engine (`frontend/src/engine`)
 
-A TypeScript port of the Python logic, for hosting without a server. Python remains the source of truth and the PC version still uses it.
+A TypeScript port of the Python logic, for the editions without a server. Python remains the source of truth and the PC version still uses it.
 
 - **Build:** `npm run build:browser` (Vite mode `browser`) makes `dist-browser`. In that mode `lib/api.ts` answers every call from `engine/local.ts`; the normal build doesn't contain the engine.
 - **Data:** `backend/tools/export_engine.py` writes `rules.json` (weights, word lists, messages), `bank.json` and the reference results in `frontend/parity/fixtures`. Never edit them by hand. `tests/test_browser_engine_export.py` fails when they are out of date.
 - **Parity:** `frontend/parity` replays real Python results: answers with their full evaluation and follow-up, question selection (with a port of Python's random generator), documents, and whole histories recorded from the HTTP API (every call, result and error). `npm run parity` does the same with a fresh random set of about 6,700 answers, 1,500 selections, 2,000 documents and 7 histories.
 - **`engine/py.ts`** holds the differences between the languages (rounding, `sum`, Unicode word boundaries, character counts). Use it rather than the JavaScript built-ins when porting.
-- **Storage:** `engine/store.ts`. A `DocStore` is get, all and transactions over documents found by id, so Firestore can replace IndexedDB in step 3. Reads come before writes in every transaction, as Firestore requires. An interview is one document including its answers. Firestore's limit is 1 MiB per document: reports and long coach threads need a check in step 3.
-- **Hosting needs** the headers in `frontend/vite.config.ts` (`SECURITY_HEADERS`, same as the Python server). `npm run preview:browser` sends them. Transformers.js requests each model file twice; a server that compresses them (as Vite's preview does) can make the browser drop one, so the speech worker now retries.
-- **Not in it:** natural voices (step 2), optional models, usage counts. Some wording still says "this computer" or mentions `scripts\start.ps1` (step 3).
+- **Storage:** `engine/store.ts`. A `DocStore` is get, all and transactions over documents found by id: IndexedDB in the `browser` edition, Firestore in `online`. Reads come before writes in every transaction, as Firestore requires. An interview is one document including its answers. `app/index` lists all interviews in one document, so history and progress cost one read; every change to an interview's status or result must update it in the same transaction (`listed()`).
+- Transformers.js requests each model file twice; a server that compresses them (as Vite's preview does) can make the browser drop one, so the speech worker now retries.
+- **Not in it:** optional models and usage counts.
 
 Porting exposed bugs in the Python version, fixed in both: accented Windows text files were read as gibberish, the coach and progress chart used the oldest interviews instead of the latest, and joined letters in PDFs ("Traﬃc") hid words from the skill search.
+
+## Online edition (`--mode online`)
+
+- **Editions** are chosen by Vite mode, see `src/lib/edition.ts`. Dynamic imports of `src/online` compare `import.meta.env.MODE` literally, otherwise the PC build would contain them.
+- **Sign-in** (`src/online/firebase.ts`, `SignInPage.tsx`): Google pop-up. The app needs strict isolation headers (threads for dictation) that would break Google's window, so only `/signin` has looser headers and it is always a full page load. No other page loads any outside script.
+- **Data:** `users/{uid}/{app|sessions|reports|telemetry|threads}/{id}`. Each document is one `json` text, or `gz` when longer than 4,000 characters, plus `at`. `hosting/firestore.rules` allows only the owner, only Google accounts, only invited addresses (`config/access`) until `openToEveryone()` returns true.
+- **Drafts** stay in the browser (`localDrafts`), which saves most of the free writes. Signing out removes them.
+- **Voices:** `frontend/recordings`, made by `backend/tools/record_voices.py` (about an hour for all). `parity/recordings.test.ts` fails when a line is missing. Resume questions are spoken without the quoted fact (`engine/spoken.ts`); this text must match the recorder's.
+- **Hosting:** `frontend/hosting.ts` writes `_headers`, copies the recordings and checks Cloudflare's limits. `hosting/serve.mjs` runs Cloudflare Pages locally; both no-server test suites use it.
+- **Legal pages** (`LegalPages.tsx`) describe what the code does. Keep them true when changing what is stored, and raise `TERMS_VERSION`.
+- **Not verified:** the real Google window, the real Firebase project and real phones. The tests use Firebase's local test copies.
 
 ## Verification (latest run, 2026-12-21, `scripts\check.ps1`)
 
@@ -123,10 +134,12 @@ Porting exposed bugs in the Python version, fixed in both: accented Windows text
 | Backend tests — `pytest` | **540 passed**: interviewer pronunciation, mouth timing, voice API and real speech, scoring fixtures, bank coverage and rotation, model answers of new questions, sessions, idempotency, blank and unreadable answers, documents, migrations, providers/router, coach (incl. common requests), deletion, CSP, active time, cross-origin isolation, asset 404s, browser-engine export up to date |
 | Backend lint — `ruff check` | clean |
 | Frontend lint — `eslint .` | clean |
-| Frontend unit tests — `vitest run` | **73 passed** in 18 files: browser engine against Python, interviewer choice and face behaviour, natural voice playback and queueing, portrait fallback, timeline placement, aggregation, Markdown safety, API errors, prefs, draft recovery and idempotent retry, coach retry, network guard, dictation engine choice and notices, browser speech-pack download (incl. timeout), pause segmenter |
+| Frontend unit tests — `vitest run` | **80 passed** in 20 files: browser engine against Python, every recorded line in four voices, interviewer choice and face behaviour, natural voice playback and queueing, portrait fallback, timeline placement, aggregation, Markdown safety, API errors, prefs, draft recovery and idempotent retry, coach retry, network guard, dictation engine choice and notices, browser speech-pack download (incl. timeout), pause segmenter |
 | Type-check (`tsc` app + node configs) and `vite build` | pass |
 | E2E — `playwright test` (installed Edge) | **11 passed, 5 skipped by design** (the full journey, the camera/privacy test and the dictation test run on the desktop project only; the QA walk-through is opt-in) |
-| Browser-only version — `npm run e2e:browser` | **7 passed**, with no Python running: full interview, history/compare/coach/delete all, two tabs, profiles, six sample PDFs, blocked storage, dictation with dropped downloads. Every test also asserts zero server calls and zero off-device requests |
+| Database rules — `npm run test:rules` in `hosting` | **21 passed**: other people's data, uninvited or unconfirmed accounts, misuse of one's own space; plus backup and restore |
+| Online edition — `npm run e2e:online` | **7 passed**: sign-in, interview, second device, data download, account deletion (desktop and phone size), uninvited account, two people at one computer, lost connection, recorded voice, headers |
+| Browser-only version — `npm run e2e:browser` | **8 passed**, with no Python running: full interview, history/compare/coach/delete all, two tabs, profiles, six sample PDFs, blocked storage, dictation with dropped downloads, camera. Every test also asserts zero server calls and zero off-device requests |
 
 The E2E coverage is:
 
@@ -162,7 +175,7 @@ Manual visual review in the in-app browser at 360 × 780, 768 × 1024 and ~800 p
 5. **No service worker.** Offline use works because everything is served by the local backend, but the app isn't installable as a standalone PWA without the server running. A manifest and icons exist.
 6. **Print / Save as PDF** uses print CSS (`details` are force-opened before printing) and has not been inspected visually.
 7. **Profiles are local separators, not accounts.** There is no authentication by design (single-user local app).
-8. **Deployment is not set up.** The step-by-step plan is in `docs/DEPLOYMENT_PLAN.md` (step 1 of 7 done). The owner chose Cloudflare hosting, Firebase for data and a domain registered at Vercel on 2026-12-21; the Python server doesn't fit Cloudflare's free limits, so the engine now also runs in the browser. The interviewer's voice needs server CPU (0.4–0.7 s per second of speech on the owner's laptop, one clip at a time; the last of five simultaneous requests waited 21 s), so the plan pre-records the bank questions. A deployed site must use HTTPS (browsers only allow the microphone on secure origins), keep the COOP/COEP headers, and serve `/models/` and `/ort/` (~45 MB). `desktop.ini` (OneDrive) is git-ignored.
+8. **Deployment is not set up.** The step-by-step plan is in `docs/DEPLOYMENT_PLAN.md` (steps 1–4 of 7 done; step 5 needs the owner's accounts). The owner chose Cloudflare hosting, Firebase for data and a domain registered at Vercel on 2026-12-21; the Python server doesn't fit Cloudflare's free limits, so the engine now also runs in the browser. The interviewer's voice needs server CPU (0.4–0.7 s per second of speech on the owner's laptop, one clip at a time; the last of five simultaneous requests waited 21 s), so the online edition plays recordings. A deployed site must use HTTPS (browsers only allow the microphone on secure origins), keep the COOP/COEP headers, and serve `/models/` and `/ort/` (~45 MB). `desktop.ini` (OneDrive) is git-ignored.
 
 9. **Minor:** the browser console shows a `THREE.Clock` deprecation warning. It comes from inside `@react-three/fiber`, not NeuroCV's code; it should disappear when fiber is upgraded.
 10. **Project titles from some PDFs need tidying.** When a PDF's bullet marks aren't readable text (e.g. printed from a browser), description lines can be listed as projects. The person reviews the list before it is used.
@@ -174,5 +187,5 @@ Manual visual review in the in-app browser at 360 × 780, 768 × 1024 and ~800 p
 - Listen to all four voices and note any word that is mispronounced (see "Interviewers"). Nobody has judged the voices by ear yet: tests check timing, loudness and pitch only.
 - Try a real session with a microphone and webcam, then check Settings → Diagnostics for the measured FPS.
 - If wanted, configure Ollama with a small model and run an "Enhance with optional model" review and a coach question.
-- Continue `docs/DEPLOYMENT_PLAN.md` with step 2 (voices recorded in advance).
+- Go live privately: `docs/GO_LIVE.md` (needs the owner's accounts).
 - Try dictation with a real microphone, including on a phone; if accuracy is weak, consider Moonshine Base (~64 MB, slower) as an option.
