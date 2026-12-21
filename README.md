@@ -125,6 +125,22 @@ cd backend; .\.venv\Scripts\python.exe -m pytest -q
 cd frontend; npm test; npm run lint; npm run build; npx playwright test
 ```
 
+### The browser-only version
+
+`frontend/src/engine` holds the same interview logic in TypeScript, for the hosted version ([plan](docs/DEPLOYMENT_PLAN.md)). It needs no Python and saves interviews in the browser. The natural voices aren't in it yet, so it uses the browser's own voice.
+
+```powershell
+cd frontend; npm run build:browser; npm run preview:browser
+```
+
+Python stays the source of truth. After changing scoring, questions, reports, the coach or resume reading, change both versions, then export and compare:
+
+```powershell
+cd backend; .\.venv\Scripts\python.exe tools\export_engine.py; cd ..\frontend; npm run parity
+```
+
+A backend test fails if the exported files are out of date.
+
 Playwright uses your installed **Microsoft Edge** (`channel: msedge`), so no browser download is needed. It starts its own backend on port 8765 with a throwaway data folder (`frontend\.e2e-data`).
 
 ### Layout
@@ -137,11 +153,13 @@ backend/   FastAPI app (python -m neurocv)
                      resume/JD parser, coach, LLM router (budgets, retries, breaker, cache), providers
   neurocv/api        /api/v1 routes and schemas
   tests/             pytest suite
+  tools/             export_engine.py: rules, questions and reference results for the browser engine
 frontend/  React 19 + TypeScript (strict) + Vite + Tailwind 4 + Motion + three.js / R3F
   src/features       home, setup, interview, review, history/compare, coach, settings
   src/studio         3D/2D interviewer presence (sceneBus keeps per-frame data out of React); `characters.ts` lists the interviewers
+  src/engine         the interview logic without a server (browser-only version); parity/ compares it with Python
   src/adapters       speech, microphone level, on-device face analysis (MediaPipe in a worker)
-  e2e/               Playwright journeys
+  e2e/               Playwright journeys; e2e-browser/ for the browser-only version
 scripts/   setup.ps1, start.ps1, dev.ps1, check.ps1
 docs/      LICENSES.md (third-party licence inventory)
 ```
