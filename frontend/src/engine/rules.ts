@@ -1,4 +1,5 @@
 import type { Capabilities, Difficulty, QuestionMode, RoleKey, Seniority } from '../lib/types'
+import { SERVERLESS } from '../lib/edition'
 import data from './rules.json'
 
 export interface Rubric {
@@ -22,6 +23,8 @@ interface Typed {
 export const RULES = data as unknown as Omit<typeof data, keyof Typed> & Typed
 
 export const MODES = Object.keys(RULES.rubrics) as QuestionMode[]
+/** What the coach can do. Without a server there is no optional model to mention. */
+export const COACH_CAPABILITY = SERVERLESS ? RULES.coach_capability.replace(/ Free-form conversation needs[\s\S]*$/, '').replace('Local coach', 'Coach') : RULES.coach_capability
 /** The interview mode that a scoring dimension belongs to. */
 export const modeOf = (key: string): QuestionMode | undefined =>
   MODES.find((m) => RULES.rubrics[m].dimensions.some((d) => d.key === key))

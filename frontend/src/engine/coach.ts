@@ -2,7 +2,7 @@
 import type { Citation, CoachAction, ProfileContext, Report, ReportQuestion } from '../lib/types'
 import { QUESTIONS } from './bank'
 import { fill, fixed, float, head, rx } from './py'
-import { modeOf, RULES } from './rules'
+import { COACH_CAPABILITY, modeOf, RULES } from './rules'
 import { Analyzer, starRewrite, stems } from './scoring'
 
 export interface SavedReport {
@@ -193,12 +193,12 @@ export function localReply(action: string, text: string, turnRef: string | null,
   if (wanted !== 'ask') return aboutAnswer(wanted, turnRef, reports)
   const hits = retrieve(text, collectSources(context, reports))
   if (!hits.length) {
-    return { content: `I couldn't find anything related in your confirmed context or attached sessions. ${RULES.coach_capability}`, citations: [],
+    return { content: `I couldn't find anything related in your confirmed context or attached sessions. ${COACH_CAPABILITY}`, citations: [],
       actions: [{ type: 'study_plan', label: 'Build a study plan' }, { type: 'micro_drill', label: 'Suggest micro-drills' }] }
   }
   return {
     content: ['Here is what your saved material says about that:', '',
-      ...hits.map((h) => `- **${h.label}** [${h.ref}]: ${head(h.text.replace(WHITESPACE, ' '), 260)}`), '', `_${RULES.coach_capability}_`].join('\n'),
+      ...hits.map((h) => `- **${h.label}** [${h.ref}]: ${head(h.text.replace(WHITESPACE, ' '), 260)}`), '', `_${COACH_CAPABILITY}_`].join('\n'),
     citations: hits.map(({ ref, label, session_id, turn_id }) => ({ ref, label, session_id, turn_id })),
     actions: [],
   }
