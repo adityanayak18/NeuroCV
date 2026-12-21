@@ -23,6 +23,7 @@ All direct dependencies use permissive licences (MIT, ISC, BSD-3-Clause, Apache-
 | @huggingface/transformers (Transformers.js) | 4.3.2 | Apache-2.0 | On-device dictation, in a worker |
 | onnxruntime-web | 1.31.0-dev.20260914 (via Transformers.js) | MIT | CPU WASM runtime copied to `public/ort` |
 | Interviewer characters (`public/characters/*.glb`, `*.webp`) | Microsoft Rocketbox, 2026-12-21 | MIT, © 2020 Microsoft | Business_Female_01/02, Business_Male_04/06 and two seated animations, converted with `frontend/tools/characters`. Licence text ships as `public/characters/LICENSE.txt` |
+| pdfjs-dist (PDF.js) | 6.5.438 | Apache-2.0 | Reads resume PDFs in the browser-only version |
 | Moonshine Tiny speech model (`onnx-community/moonshine-tiny-ONNX`, 8-bit) | rev `a6da124` | MIT (Useful Sensors; ONNX export by onnx-community) | Downloaded once by `npm run setup:assets` from huggingface.co, every file SHA-256 pinned (~31 MB). Not committed. Served by NeuroCV itself; the browser caches it. |
 
 Apache-2.0 components require keeping their licence and NOTICE text when redistributed. `node_modules/@mediapipe/tasks-vision/LICENSE` and `NOTICE`, and `node_modules/@huggingface/transformers/LICENSE`, should be included in any packaged distribution (desktop installer, Android app).
