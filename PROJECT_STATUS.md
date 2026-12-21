@@ -2,7 +2,7 @@
 
 Hand-over document for the next developer or AI agent. The authoritative product spec is `NeuroCV-Master-Prompt.md`. Read that first, then this file.
 
-_Last updated: 2026-12-18_
+_Last updated: 2026-12-21_
 
 ## Summary
 
@@ -10,7 +10,10 @@ All six milestones from the master prompt are implemented. The app runs end to e
 
 The code is in the owner's **private** GitHub repo `adityanayak18/NeuroCV` (branch `master`). Nothing has been published or deployed. Commit and push only when the owner asks.
 
-Since the milestones: dictation now works on-device in any modern browser through NeuroCV's own speech model (2026-12-18, see "Dictation" below).
+Since the milestones:
+
+- **2026-12-21: people interview you face to face.** Two women (Maya, Claire) and two men (Daniel, Martin), each with their own face, body and natural voice. One is picked at random per interview; the owner asked for this in place of the orb and the robotic browser voice. See "Interviewers" below.
+- 2026-12-18: dictation works on-device in any modern browser through NeuroCV's own speech model.
 
 A full QA pass followed on 2026-12-18 (an API sweep over 31 sessions covering every role, mode, length, seniority and difficulty, plus a screen walk-through on desktop and mobile). Glitches it found and fixed, each in its own commit:
 
@@ -67,11 +70,22 @@ The question bank then grew from 108 to 161 questions (bank 2026.12.2):
   - `lib/api.ts`: the single API client.
   - `features/*`: pages.
   - `studio/`: the presence (sceneBus is a mutable store, so no React re-render per frame).
-  - `adapters/`: speech (browser TTS/recognition), mic level, vision worker + pure aggregation.
+  - `adapters/`: `naturalVoice.ts` (interviewer voice), speech (browser voice fallback, recognition), mic level, vision worker + pure aggregation.
   - `adapters/dictation/`: on-device dictation with NeuroCV's own model. `segmenter.ts` (pure pause detection), `modelEngine.ts` (mic capture via an inline AudioWorklet, 16 kHz resampling, worker lifecycle, cache status/removal), `speech.worker.ts` (Transformers.js + ONNX Runtime WASM), `protocol.ts`.
   - `features/interview/DictationNotice.tsx`: `chooseEngine()` decides which recogniser dictation uses; the notice explains when none is available.
   - `lib/networkGuard.ts`: blocks cross-origin requests in the page and the worker.
 - **Data.** `%LOCALAPPDATA%\NeuroCV\neurocv.db` (overridable with `NEUROCV_DATA_DIR`). Browser local storage holds prefs, the draft backup and pending idempotency keys.
+
+## Interviewers
+
+- **Characters.** `studio/characters.ts` lists them. Models are Microsoft Rocketbox avatars (MIT, made by artists), converted by `frontend/tools/characters` to about 2 MB each and committed in `public/characters`. `interviewerFor()` derives the random pick from the interview id, so a refresh or resume keeps the same person.
+- **Live view.** `studio/InterviewerPresence.tsx`: a motion-captured seated clip, with head and eyes steered back to the camera. `studio/face.ts` holds the acting rules (blinks, gaze, nods, moods, mouth easing) without three.js, so it has unit tests. It reacts only to the interview state and to whether the mic hears sound, never to the user's face or tone.
+- **Fallbacks.** Portrait (`.webp`) while loading, without WebGL, on battery saver, with "Still picture", or when Low quality stays under 9 FPS for 5 s.
+- **Voice.** `backend/neurocv/services/voice/`: `pronounce.py` (text → phonemes, no GPL code), `synth.py` (Kokoro on the CPU), `visemes.py` (model timings → 15 mouth shapes). API: `GET /voice`, `POST /voice/prepare`, `POST /voice/speech`. Clips live in memory only.
+- **Why the server speaks, not the browser.** Measured on the owner's PC: about 2.4× faster than real time in Python, but about 3× slower than real time in the browser. It also saves each browser a 90 MB download.
+- **Playback.** `adapters/naturalVoice.ts` splits text into sentences, requests one at a time (current line first), prepares the next question while the user answers, and exposes `sceneBus.mouth` from the audio clock for lip-sync.
+- **Replacing them with real people later.** The interview only knows a character's id, name and voice. Add a `kind` to `Character` and a matching component in `Stage.tsx` (filmed clips or a scanned head); nothing else changes. Get written consent from anyone filmed.
+- New technical words that sound wrong go in `SAY` in `pronounce.py`; a test fails if any bank question contains a word the engine has to guess.
 
 ## Key decisions and invariants (keep these)
 
@@ -87,22 +101,23 @@ The question bank then grew from 108 to 161 questions (bank 2026.12.2):
 - **Missing model/runtime files return 404**, not the app page (`ASSET_DIRS` in `main.py`), so the UI can tell "not installed" apart.
 - **MediaPipe telemetry is blocked.** `@mediapipe/tasks-vision` 1.3.0 contains a usage logger that POSTs to `https://odml.pa.googleapis.com/v1/log` every 60 s and on close. It is blocked by the CSP header and by `installNetworkGuard()` in both the page and the worker. `e2e/privacy.spec.ts` confirms the attempt is blocked and zero requests leave 127.0.0.1. Re-check this whenever MediaPipe is upgraded.
 
-## Verification (latest run, 2026-12-18, `scripts\check.ps1`)
+## Verification (latest run, 2026-12-21, `scripts\check.ps1`)
 
 | Check | Result |
 |---|---|
-| Backend tests — `pytest` | **498 passed**: scoring fixtures, bank coverage and rotation, model answers of new questions, sessions, idempotency, blank and unreadable answers, documents, migrations, providers/router, coach (incl. common requests), deletion, CSP, active time, cross-origin isolation, asset 404s |
+| Backend tests — `pytest` | **536 passed**: interviewer pronunciation, mouth timing, voice API and real speech, scoring fixtures, bank coverage and rotation, model answers of new questions, sessions, idempotency, blank and unreadable answers, documents, migrations, providers/router, coach (incl. common requests), deletion, CSP, active time, cross-origin isolation, asset 404s |
 | Backend lint — `ruff check` | clean |
 | Frontend lint — `eslint .` | clean |
-| Frontend unit tests — `vitest run` | **46 passed** in 11 files: timeline placement, aggregation, Markdown safety, API errors, prefs, draft recovery and idempotent retry, coach retry, network guard, dictation engine choice and notices, browser speech-pack download (incl. timeout), pause segmenter |
+| Frontend unit tests — `vitest run` | **64 passed** in 15 files: interviewer choice and face behaviour, natural voice playback and queueing, portrait fallback, timeline placement, aggregation, Markdown safety, API errors, prefs, draft recovery and idempotent retry, coach retry, network guard, dictation engine choice and notices, browser speech-pack download (incl. timeout), pause segmenter |
 | Type-check (`tsc` app + node configs) and `vite build` | pass |
-| E2E — `playwright test` (installed Edge) | **7 passed, 5 skipped by design** (the full journey, the camera/privacy test and the dictation test run on the desktop project only; the QA walk-through is opt-in) |
+| E2E — `playwright test` (installed Edge) | **11 passed, 5 skipped by design** (the full journey, the camera/privacy test and the dictation test run on the desktop project only; the QA walk-through is opt-in) |
 
 The E2E coverage is:
 
 - **Full journey:** setup → answer → refresh (draft kept) → submit → skip → finish → report → Markdown and JSON download → delete (UI and API confirm gone).
 - **Overflow check:** five screens at 1440 and 360 px have no horizontal overflow.
 - **Error recovery:** a network failure on submit keeps the typed text and the retry succeeds.
+- **Interviewer:** a person appears, greets and asks out loud, stays the same after a refresh, can be chosen or switched off, and makes no off-device requests (desktop and mobile).
 - **Privacy:** the synthetic-camera face pipeline runs on-device, MediaPipe's telemetry attempt is blocked, and zero off-device requests are made.
 - **Dictation:** a sentence spoken by Windows' offline voice is fed to Edge as a fake microphone (the browser's own recognition is removed to force the model). It is transcribed exactly into the answer box, submitted as `source: speech`, the model is cached in the browser, and zero off-device requests are made. Measured on this laptop: first use ready in ~10 s (download from the local server + WASM start + warm-up), ~3.6 s from cache when clicked immediately after a reload; text ~1 s after each pause. The interview page pre-loads a cached model in the background, so in normal use Dictate starts at once.
 
@@ -127,17 +142,18 @@ Manual visual review in the in-app browser at 360 × 780, 768 × 1024 and ~800 p
 1. **Real model providers are untested against live services.** No Ollama install and no Gemini key exist on this machine. Router, validation, consent and budgets are covered with fake providers only. The Gemini model names must be set by the owner after checking current docs.
 2. **Dictation is verified with synthetic speech only, not a real microphone or human voice.** The model path is tested end to end with a clean computer voice; accuracy with accents, background noise or fast speech is untested. Moonshine Tiny is English only. Not yet tried on a phone (speed on low-end devices unknown) or in Firefox/Safari. The browser's own on-device recognition and its speech-pack download (`SpeechRecognition.install()`, Chrome 139+, now with a 5-minute timeout) are tested with mocks only. TTS and the mic meter are also unverified with real devices.
 3. **The face pipeline is verified with Chromium's synthetic camera (no face) only.** It has not been tried with a real face or webcam on the RTX 2050 machine. Calibration and the face-present ratios have unit tests (`aggregate.test.ts`).
-4. **FPS on the target RTX 2050 laptop has not been measured.** The in-app browser rendered the 3D scene smoothly by eye. Settings → Diagnostics shows the real measured FPS when the interview room has been opened in the same visit.
+4. **Weak graphics are untested.** The live interviewer measured 60 FPS on the RTX 2050 laptop (Edge, 2026-12-21). The switch to a portrait on slow devices has not been tried on a genuinely slow one.
 5. **No service worker.** Offline use works because everything is served by the local backend, but the app isn't installable as a standalone PWA without the server running. A manifest and icons exist.
 6. **Print / Save as PDF** uses print CSS (`details` are force-opened before printing) and has not been inspected visually.
 7. **Profiles are local separators, not accounts.** There is no authentication by design (single-user local app).
-8. **Deployment is not set up.** A deployed site must use HTTPS (browsers only allow the microphone on secure origins), keep the COOP/COEP headers, and serve `/models/` and `/ort/` (~45 MB). `desktop.ini` (OneDrive) is git-ignored.
+8. **Deployment is not set up.** The interviewer's voice needs server CPU (about 0.4 s per second of speech, one clip at a time), so many simultaneous users would need a queue or shared audio for bank questions. A deployed site must use HTTPS (browsers only allow the microphone on secure origins), keep the COOP/COEP headers, and serve `/models/` and `/ort/` (~45 MB). `desktop.ini` (OneDrive) is git-ignored.
 
 9. **Minor:** the browser console shows a `THREE.Clock` deprecation warning. It comes from inside `@react-three/fiber`, not NeuroCV's code; it should disappear when fiber is upgraded.
 10. **Local scoring only understands English.** Answers in other languages are shown as "not assessed" rather than scored.
 
 ## Suggested next steps
 
+- Listen to all four voices and note any word that is mispronounced (see "Interviewers"). Nobody has judged the voices by ear yet: tests check timing, loudness and pitch only.
 - Try a real session with a microphone and webcam, then check Settings → Diagnostics for the measured FPS.
 - If wanted, configure Ollama with a small model and run an "Enhance with optional model" review and a coach question.
 - Decide on the Android engine strategy (ANDROID_ROADMAP.md recommends porting the engine to TypeScript with parity fixtures).
