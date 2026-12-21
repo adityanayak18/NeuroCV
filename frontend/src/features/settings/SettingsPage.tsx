@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Activity, ArrowLeft, Database, Eye, Palette, Server, ShieldCheck, Trash2, UserRound, Users } from 'lucide-react'
 import { activeProfile, api, ApiError, setActiveProfile } from '../../lib/api'
@@ -13,6 +13,11 @@ import { modelAvailability, modelCached, removeModelCache, type ModelAvailabilit
 import { Alert, Badge, Button, Card, PageHeader, Segmented, Spinner, Toggle } from '../../components/ui'
 import { InterviewerPicker } from '../interview/InterviewerPicker'
 import { ConfirmDialog, Dialog, useToast } from '../../components/overlays'
+import { ONLINE, SERVERLESS } from '../../lib/edition'
+
+const AccountSection = import.meta.env.MODE === 'online' ? lazy(() => import('../../online/AccountSection')) : () => null
+const VOICES = SERVERLESS ? 'The voices are recordings; anything not recorded uses your browser’s own voice.'
+  : 'Voices run on the computer running NeuroCV; if they aren’t installed, your browser’s own voice is used.'
 
 type Category = ServerSettings['cloud_consent']['categories'][number]
 const CATEGORIES: { key: Category; label: string; detail: string }[] = [
@@ -26,7 +31,8 @@ const LICENSES: [string, string][] = [
   ['React, React Router, Vite, Vitest', 'MIT'], ['Tailwind CSS, Motion', 'MIT'], ['Three.js, React Three Fiber, Drei', 'MIT'],
   ['Lucide icons', 'ISC'], ['Inter, Fraunces (Fontsource)', 'SIL OFL 1.1'], ['MediaPipe Tasks Vision + Face Landmarker model', 'Apache-2.0'],
   ['Interviewer characters: Microsoft Rocketbox', 'MIT'], ['Interviewer voice: Kokoro-82M, Misaki dictionaries', 'Apache-2.0'], ['ONNX Runtime', 'MIT'],
-  ['FastAPI, Pydantic, SQLAlchemy, Uvicorn, HTTPX', 'MIT / BSD'], ['pypdf', 'BSD-3-Clause'], ['google-genai SDK (optional)', 'Apache-2.0'],
+  ...(SERVERLESS ? [['PDF.js', 'Apache-2.0'], ['Firebase SDK', 'Apache-2.0']] as [string, string][]
+    : [['FastAPI, Pydantic, SQLAlchemy, Uvicorn, HTTPX', 'MIT / BSD'], ['pypdf', 'BSD-3-Clause'], ['google-genai SDK (optional)', 'Apache-2.0']] as [string, string][]),
 ]
 
 function Section({ icon, title, children, id }: { icon: ReactNode; title: string; children: ReactNode; id: string }) {
@@ -55,7 +61,7 @@ function SpeechModelRow() {
   }
   const status = avail === null || cached === null ? 'Checking…'
     : avail === 'unsupported' ? 'This browser can’t run it.'
-      : avail === 'missing' ? 'Not installed on this computer. Run scripts\\setup.ps1 to add it.'
+      : avail === 'missing' ? (SERVERLESS ? 'It couldn’t be found. Reload the page.' : 'Not installed on this computer. Run scripts\\setup.ps1 to add it.')
         : cached ? 'Downloaded in this browser (about 45 MB). Works offline.'
           : 'Downloads once (about 45 MB) the first time you dictate.'
   return (
@@ -183,7 +189,7 @@ export default function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-5">
-      <PageHeader kicker="Settings" title="Preferences and privacy">Everything here is stored on this computer.</PageHeader>
+      <PageHeader kicker="Settings" title="Preferences and privacy">{ONLINE ? 'Display settings stay in this browser. Everything else is in your account.' : `Everything here is stored ${SERVERLESS ? 'in this browser' : 'on this computer'}.`}</PageHeader>
       {err && <Alert tone="error" title={err.message}>{err.recovery}</Alert>}
 
       <Section id="s-look" icon={<Palette className="size-5" />} title="Appearance and comfort">
@@ -202,7 +208,7 @@ export default function SettingsPage() {
         <InterviewerPicker />
         <Segmented label="Picture quality" value={prefs.quality} onChange={p('quality')}
           options={[{ value: 'auto', label: 'Auto', hint: 'Adapts to this device' }, { value: 'high', label: 'High' }, { value: 'low', label: 'Low' }, { value: '2d', label: 'Still picture', hint: 'No 3D' }]} />
-        <Toggle label="Ask questions out loud" checked={prefs.voiceOutput} onChange={p('voiceOutput')} description="The question is always shown as text too. Voices run on the computer running NeuroCV; if they aren’t installed, your browser’s own voice is used." />
+        <Toggle label="Ask questions out loud" checked={prefs.voiceOutput} onChange={p('voiceOutput')} description={`The question is always shown as text too. ${VOICES}`} />
       </Section>
 
       <Section id="s-privacy" icon={<ShieldCheck className="size-5" />} title="Privacy">
@@ -221,15 +227,17 @@ export default function SettingsPage() {
           {s && <Toggle label="Save presence summaries" checked={s.presence_metrics_consent} disabled={saving}
             onChange={(v) => save({ ...s, presence_metrics_consent: v })}
             description="Stores per-question ratios (face in frame, centred, lighting) — never frames, video or landmarks. Never affects scores." />}
-          {s && <Toggle label="Cache personalised model responses" checked={s.personalised_cache} disabled={saving}
+          {s && !SERVERLESS && <Toggle label="Cache personalised model responses" checked={s.personalised_cache} disabled={saving}
             onChange={(v) => save({ ...s, personalised_cache: v })}
             description="Off by default. Turning it off deletes cached responses that contain your answers." />}
         </div>
         <p className="flex items-start gap-2 text-xs text-muted"><Database className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-          Interviews and reports are stored in a SQLite database under %LOCALAPPDATA%\NeuroCV. Drafts and preferences live in this browser’s local storage. Nothing is uploaded unless you enable cloud processing below.</p>
+          {ONLINE ? <>Interviews and reports are stored in your account (Google Firebase, Mumbai). Unsent drafts and display settings stay in this browser. Your voice, camera pictures and files are never uploaded. <a className="underline" href="/privacy">Privacy policy</a></>
+            : SERVERLESS ? 'Everything is stored in this browser. Clearing its site data deletes your interviews.'
+              : 'Interviews and reports are stored in a SQLite database under %LOCALAPPDATA%\\NeuroCV. Drafts and preferences live in this browser’s local storage. Nothing is uploaded unless you enable cloud processing below.'}</p>
       </Section>
 
-      <Section id="s-ai" icon={<Server className="size-5" />} title="Feedback engine">
+      {!SERVERLESS && <Section id="s-ai" icon={<Server className="size-5" />} title="Feedback engine">
         {server.loading || caps.loading ? <Spinner /> : s && (
           <>
             <Segmented label="Processing mode" value={s.processing_mode} onChange={setMode}
@@ -264,9 +272,13 @@ export default function SettingsPage() {
             )}
           </>
         )}
-      </Section>
+      </Section>}
 
-      <Section id="s-profiles" icon={<Users className="size-5" />} title="Profiles">
+      {ONLINE ? (
+        <Section id="s-account" icon={<Users className="size-5" />} title="Your account">
+          <Suspense fallback={<Spinner />}><AccountSection /></Suspense>
+        </Section>
+      ) : <Section id="s-profiles" icon={<Users className="size-5" />} title="Profiles">
         <p className="text-sm text-muted">Separate local profiles keep history and resume facts apart on a shared computer. They are not accounts and have no passwords.</p>
         <ul className="space-y-1">
           {(profiles.data?.profiles ?? []).map((pr) => (
@@ -282,19 +294,19 @@ export default function SettingsPage() {
             className="h-11 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 text-sm" />
           <Button type="submit" disabled={!newProfile.trim()}>Add</Button>
         </form>
-      </Section>
+      </Section>}
 
       <Section id="s-data" icon={<Trash2 className="size-5" />} title="Your data">
-        <p className="text-sm">Delete every interview, report, presence summary, coach conversation, resume fact and cached response for the active profile, plus drafts stored in this browser. Display preferences are kept.</p>
+        <p className="text-sm">Delete every interview, report, presence summary, coach conversation and resume fact {ONLINE ? 'in your account' : 'for the active profile'}, plus drafts stored in this browser. Display preferences are kept.</p>
         <Button variant="danger" onClick={() => setClearOpen(true)} icon={<Trash2 className="size-4" />}>Delete all my data</Button>
       </Section>
 
       <Section id="s-diag" icon={<Activity className="size-5" />} title="Diagnostics">
         <dl className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
-          <div className="flex justify-between gap-2"><dt className="text-muted">Backend</dt><dd>{health.data ? `OK · v${health.data.version}` : health.error ? 'Unreachable' : '…'}</dd></div>
-          <div className="flex justify-between gap-2"><dt className="text-muted">Database schema</dt><dd>{health.data ? `v${health.data.schema_version} / head v${health.data.schema_head}` : '—'}</dd></div>
+          {!SERVERLESS && <><div className="flex justify-between gap-2"><dt className="text-muted">Backend</dt><dd>{health.data ? `OK · v${health.data.version}` : health.error ? 'Unreachable' : '…'}</dd></div>
+          <div className="flex justify-between gap-2"><dt className="text-muted">Database schema</dt><dd>{health.data ? `v${health.data.schema_version} / head v${health.data.schema_head}` : '—'}</dd></div></>}
           <div className="flex justify-between gap-2"><dt className="text-muted">Rubric · question bank</dt><dd>{caps.data ? `${caps.data.rubric_version} · ${caps.data.bank_version}` : '—'}</dd></div>
-          <div className="flex justify-between gap-2"><dt className="text-muted">Build scope</dt><dd>{caps.data?.policy.build_scope ?? '—'}</dd></div>
+          {!ONLINE && <div className="flex justify-between gap-2"><dt className="text-muted">Build scope</dt><dd>{caps.data?.policy.build_scope ?? '—'}</dd></div>}
           <div className="flex justify-between gap-2"><dt className="text-muted">Interviewer renderer</dt><dd>{fps.mode === 'none' ? 'Not started this visit' : `${fps.mode.toUpperCase()} · ${fps.quality}${fps.reduced ? ' · reduced motion' : ''}`}</dd></div>
           <div className="flex justify-between gap-2"><dt className="text-muted">Last measured FPS</dt><dd className="tabular-nums">{fps.fps ? fps.fps : '—'}</dd></div>
           {fps.renderer && <div className="flex justify-between gap-2 sm:col-span-2"><dt className="text-muted">GPU</dt><dd className="truncate">{fps.renderer}</dd></div>}
@@ -304,7 +316,7 @@ export default function SettingsPage() {
         <details className="text-sm">
           <summary className="cursor-pointer font-medium"><Eye className="mr-1 inline size-4" aria-hidden />Open-source licences</summary>
           <ul className="mt-2 space-y-1 text-muted">{LICENSES.map(([n, l]) => <li key={n}>{n} — {l}</li>)}</ul>
-          <p className="mt-2 text-xs text-muted">The full inventory is in docs/LICENSES.md in the project folder.</p>
+          <p className="mt-2 text-xs text-muted">{SERVERLESS ? <a className="underline" href="/licenses.md" target="_blank" rel="noreferrer">Full licence texts</a> : 'The full inventory is in docs/LICENSES.md in the project folder.'}</p>
         </details>
       </Section>
 
@@ -314,8 +326,8 @@ export default function SettingsPage() {
             cloud_consent: { granted: true, categories, granted_at: null } })
           if (ok) setConsentOpen(false)
         }} />}
-      <ConfirmDialog open={clearOpen} onClose={() => setClearOpen(false)} title="Delete all data for this profile?" confirmLabel="Delete everything" busy={clearing} onConfirm={clearAll}
-        body={<>This permanently deletes all interviews, reports, coach conversations and resume facts for the active profile on this computer. Exported files are not affected. This cannot be undone.</>} />
+      <ConfirmDialog open={clearOpen} onClose={() => setClearOpen(false)} title={ONLINE ? 'Delete all your interview data?' : 'Delete all data for this profile?'} confirmLabel="Delete everything" busy={clearing} onConfirm={clearAll}
+        body={<>This permanently deletes all interviews, reports, coach conversations and resume facts {ONLINE ? 'in your account. Your sign-in stays' : `for the active profile ${SERVERLESS ? 'in this browser' : 'on this computer'}`}. Exported files are not affected. This cannot be undone.</>} />
     </div>
   )
 }
