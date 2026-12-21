@@ -34,7 +34,7 @@ def no_network(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
     return Settings(database_url=f"sqlite+aiosqlite:///{(tmp_path / 't.db').as_posix()}", data_dir=tmp_path,
-                    frontend_dist=tmp_path / "nodist", _env_file=None)
+                    frontend_dist=tmp_path / "nodist", voice_dir=tmp_path / "novoice", _env_file=None)
 
 
 @pytest.fixture
