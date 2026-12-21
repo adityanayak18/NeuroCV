@@ -1,6 +1,7 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
+    "allowImportingTsExtensions": true,
     "types": [
       "node",
       "vite/client"
@@ -14,8 +15,11 @@
     "vite.config.ts",
     "playwright.config.ts",
     "playwright.browser.config.ts",
+    "playwright.online.config.ts",
+    "hosting.ts",
     "e2e",
     "e2e-browser",
+    "e2e-online",
     "parity",
     "src/vite-env.d.ts"
   ]
