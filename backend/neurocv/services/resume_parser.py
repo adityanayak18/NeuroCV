@@ -88,7 +88,9 @@ def extract_pdf_text(data: bytes, max_pages: int) -> tuple[str, dict[str, Any]]:
 
 
 def decode_text(data: bytes) -> str:
-    for enc in ("utf-8-sig", "utf-16", "cp1252"):
+    # Without a byte-order mark or NUL bytes it isn't UTF-16: decoding an accented Windows file that way "succeeds" as gibberish.
+    utf16 = data[:2] in (b"\xff\xfe", b"\xfe\xff") or b"\x00" in data[:200]
+    for enc in ("utf-8-sig", "utf-16", "cp1252") if utf16 else ("utf-8-sig", "cp1252"):
         try:
             t = data.decode(enc)
             if "\x00" not in t[:200]:
