@@ -125,11 +125,10 @@ const server = {
 function inBrowser(): Api {
   return new Proxy({}, {
     get: (_, name: keyof Api) => async (...args: unknown[]) => {
-      const { browserApi } = await import('../engine')
+      const { browserApi } = await (import.meta.env.MODE === 'online' ? import('../online/account') : import('../engine'))
       return (browserApi[name] as (...a: unknown[]) => unknown)(...args)
     },
   }) as Api
 }
 
-/** `vite build --mode browser` makes the version that needs no server (docs/DEPLOYMENT_PLAN.md). */
-export const api: Api = import.meta.env.MODE === 'browser' ? inBrowser() : server
+export const api: Api = import.meta.env.MODE === 'online' || import.meta.env.MODE === 'browser' ? inBrowser() : server

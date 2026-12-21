@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { createBrowserRouter, RouterProvider, Link } from 'react-router-dom'
 import { AppShell } from './layout/AppShell'
 import { PrefsProvider } from './lib/prefs'
@@ -16,6 +16,20 @@ const SettingsPage = lazy(() => import('./features/settings/SettingsPage'))
 
 const wrap = (el: React.ReactNode) => <Suspense fallback={<div className="p-8"><Spinner /></div>}>{el}</Suspense>
 
+/** Only for people who are signed in, in the online edition. The other editions have no accounts. */
+// (The build mode is compared here, not imported, so the other editions don't even contain these pages.)
+const RequireAccount = import.meta.env.MODE === 'online' ? lazy(() => import('./online/RequireAccount')) : ({ children }: { children: ReactNode }) => children
+const onlinePages = () => {
+  const SignInPage = lazy(() => import('./online/SignInPage'))
+  const PrivacyPage = lazy(() => import('./online/LegalPages').then((m) => ({ default: m.PrivacyPage })))
+  const TermsPage = lazy(() => import('./online/LegalPages').then((m) => ({ default: m.TermsPage })))
+  return [
+    { path: '/signin', element: wrap(<SignInPage />) },
+    { path: '/privacy', element: wrap(<PrivacyPage />) },
+    { path: '/terms', element: wrap(<TermsPage />) },
+  ]
+}
+
 const NotFound = () => (
   <EmptyState title="Page not found" action={<Link className="text-accent underline" to="/">Go home</Link>}>
     This address doesn’t match any NeuroCV page.
@@ -23,10 +37,11 @@ const NotFound = () => (
 )
 
 export const routes = [
-  { path: '/interview/:id', element: wrap(<InterviewPage />) },
+  ...(import.meta.env.MODE === 'online' ? onlinePages() : []),
+  { path: '/interview/:id', element: wrap(<RequireAccount><InterviewPage /></RequireAccount>) },
   {
     path: '/',
-    element: <AppShell />,
+    element: wrap(<RequireAccount><AppShell /></RequireAccount>),
     children: [
       { index: true, element: <HomePage /> },
       { path: 'setup', element: wrap(<SetupPage />) },
