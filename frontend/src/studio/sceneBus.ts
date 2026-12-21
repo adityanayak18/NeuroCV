@@ -13,11 +13,16 @@ export const sceneBus = {
   micLevel: 0,
   /** Set to 1 on real speech-synthesis boundary events, decays in the render loop. */
   speechPulse: 0,
+  /** Mouth shape (index into MOUTH_SHAPES) for the sound playing right now; null when nobody is speaking. */
+  mouth: null as (() => number) | null,
   /** performance.now() of the last acknowledgement nod. */
   ackAt: 0,
   /** Real measured render stats (frames per second over the last second). */
-  perf: { fps: 0, renderer: '', mode: 'none' as 'none' | '3d' | '2d', reduced: false, quality: 'high' as 'high' | 'low' },
+  perf: { fps: 0, renderer: '', mode: 'none' as 'none' | '3d' | '2d' | 'person', reduced: false, quality: 'high' as 'high' | 'low' },
 }
+
+/** Same order as SHAPES in backend/neurocv/services/voice/visemes.py. */
+export const MOUTH_SHAPES = ['sil', 'PP', 'FF', 'TH', 'DD', 'kk', 'CH', 'SS', 'nn', 'RR', 'aa', 'E', 'I', 'O', 'U'] as const
 
 const listeners = new Set<() => void>()
 
