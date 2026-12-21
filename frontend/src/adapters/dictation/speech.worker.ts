@@ -19,16 +19,31 @@ env.backends.onnx.wasm!.wasmPaths = { mjs: '/ort/ort-wasm-simd-threaded.mjs', wa
 type Asr = (audio: Float32Array, opts?: Record<string, unknown>) => Promise<{ text: string } | { text: string }[]>
 let asr: Promise<Asr> | null = null
 
+/**
+ * Downloads can drop: on a weak connection, or when a server compresses the model, because the library asks for each file
+ * twice and the browser's cache may then fail one of them. Finished files are kept, so trying again is cheap.
+ */
+async function retry<T>(run: () => Promise<T>, times = 3): Promise<T> {
+  for (let n = 1; ; n++) {
+    try {
+      return await run()
+    } catch (e) {
+      if (n >= times) throw e
+      await new Promise((r) => setTimeout(r, 500 * n))
+    }
+  }
+}
+
 function load(): Promise<Asr> {
   asr ??= (async () => {
     const t = performance.now()
-    const p = await pipeline('automatic-speech-recognition', SPEECH_MODEL_ID, {
+    const p = await retry(() => pipeline('automatic-speech-recognition', SPEECH_MODEL_ID, {
       dtype: 'q8',
       device: 'wasm',
       progress_callback: (i: { status: string; loaded?: number; total?: number }) => {
         if (i.status === 'progress_total' && i.total) post({ type: 'progress', loaded: i.loaded ?? 0, total: i.total })
       },
-    })
+    }))
     // Warm up once so the first real answer isn't slowed by kernel initialisation.
     await p(new Float32Array(16_000), { max_new_tokens: 4 })
     post({ type: 'ready', ms: Math.round(performance.now() - t), threads: env.backends.onnx.wasm?.numThreads ?? 1 })
