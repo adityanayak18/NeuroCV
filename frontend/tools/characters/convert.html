@@ -1,0 +1,136 @@
+<!doctype html><meta charset="utf-8"><title>Rocketbox → GLB converter</title>
+<script type="importmap">{"imports":{"three":"/nm/three/build/three.module.js","three/addons/":"/nm/three/examples/jsm/"}}</script>
+<script type="module">
+// Developer tool, never shipped: turns a Microsoft Rocketbox avatar (MIT) into the compact GLB NeuroCV uses.
+// Keeps only what a video-call framing can show: no legs, a subset of face shapes, small textures, one seated clip.
+import * as T from 'three'
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js'
+import { TGALoader } from 'three/addons/loaders/TGALoader.js'
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
+
+const VISEMES = ['sil', 'PP', 'FF', 'TH', 'DD', 'kk', 'CH', 'SS', 'nn', 'RR', 'aa', 'E', 'I', 'O', 'U']
+const FACE = ['BrowDownLeft', 'BrowDownRight', 'BrowInnerUp', 'BrowOuterUpLeft', 'BrowOuterUpRight', 'CheekSquintLeft', 'CheekSquintRight',
+  'EyeBlinkLeft', 'EyeBlinkRight', 'EyeSquintLeft', 'EyeSquintRight', 'JawOpen', 'MouthPressLeft', 'MouthPressRight', 'MouthSmileLeft', 'MouthSmileRight']
+const LOWER = /Thigh|Calf|Foot|Toe|Footsteps/
+const PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+
+const tga = new TGALoader()
+/** Loads a TGA and returns it on a canvas of the given width. `map` may rewrite pixels. */
+async function texture(url, size, { srgb = false, map } = {}) {
+  const r = await fetch(url)
+  if (!r.ok) return null
+  const t = tga.parse(await r.arrayBuffer())
+  const full = new OffscreenCanvas(t.width, t.height)
+  const px = new ImageData(new Uint8ClampedArray(t.data), t.width, t.height)
+  if (map) map(px.data)
+  full.getContext('2d').putImageData(px, 0, 0)
+  const c = document.createElement('canvas')
+  c.width = Math.min(size, t.width)
+  c.height = Math.round((c.width / t.width) * t.height)
+  const g = c.getContext('2d')
+  g.imageSmoothingQuality = 'high'
+  g.drawImage(full, 0, 0, c.width, c.height)
+  const tex = new T.CanvasTexture(c)
+  tex.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace
+  tex.wrapS = tex.wrapT = T.RepeatWrapping
+  tex.userData.mimeType = 'image/webp'
+  return tex
+}
+// Rocketbox ships specular maps; glTF wants roughness in the green channel.
+const toRoughness = (lo, hi) => (d) => {
+  for (let i = 0; i < d.length; i += 4) { const s = d[i] / 255; d[i] = 0; d[i + 1] = 255 * Math.max(lo, hi - s * 1.3); d[i + 2] = 0; d[i + 3] = 255 }
+}
+
+/** Triangles of one material, without those skinned to the legs, as an indexed geometry. */
+function part(mesh, materialIndex, morphNames) {
+  const g = mesh.geometry
+  const bones = mesh.skeleton.bones.map((b) => LOWER.test(b.name))
+  const si = g.attributes.skinIndex, sw = g.attributes.skinWeight
+  const leg = (v) => { let w = 0; for (let k = 0; k < 4; k++) if (bones[si.getComponent(v, k)]) w += sw.getComponent(v, k); return w > 0.5 }
+  const keep = []
+  for (const gr of g.groups) if (gr.materialIndex === materialIndex) for (let i = gr.start; i < gr.start + gr.count; i += 3) if (!(leg(i) && leg(i + 1) && leg(i + 2))) keep.push(i, i + 1, i + 2)
+  const pick = (a) => { const n = a.itemSize, out = new a.array.constructor(keep.length * n); keep.forEach((v, i) => { for (let k = 0; k < n; k++) out[i * n + k] = a.array[v * n + k] }); return new T.BufferAttribute(out, n, a.normalized) }
+  const out = new T.BufferGeometry()
+  for (const n of ['position', 'normal', 'uv', 'skinIndex', 'skinWeight']) out.setAttribute(n, pick(g.attributes[n]))
+  const dict = {}
+  const morphs = []
+  for (const [src, name] of morphNames) {
+    const a = pick(g.morphAttributes.position[mesh.morphTargetDictionary[src]])
+    dict[name] = morphs.length
+    morphs.push(a)
+  }
+  const moving = morphs.some((a) => a.array.some((x) => Math.abs(x) > 1e-3))
+  if (moving) { out.morphAttributes.position = morphs; out.morphTargetsRelative = true }
+  return { geometry: mergeVertices(out, 1e-4), dict: moving ? dict : null }
+}
+
+function seatedClip(anim, bones) {
+  const clip = anim.animations[0]
+  const step = 1 / 12
+  const n = Math.floor(clip.duration / step)
+  const times = Array.from({ length: n + 1 }, (_, i) => Math.min(i * step, clip.duration))
+  const tracks = []
+  for (const t of clip.tracks) {
+    const [bone, prop] = [t.name.slice(0, t.name.lastIndexOf('.')), t.name.slice(t.name.lastIndexOf('.') + 1)]
+    if (!bones.has(bone) || LOWER.test(bone)) continue
+    const body = /^Bip01(_Pelvis|_Spine\d?|_Neck|_Head|_[LR]_(Clavicle|UpperArm|Forearm|Hand|Finger\d+))?$/.test(bone)
+    if (!body || !(prop === 'quaternion' || (prop === 'position' && /^Bip01(_Pelvis)?$/.test(bone)))) continue
+    const it = t.createInterpolant()
+    const values = times.flatMap((x) => Array.from(it.evaluate(x)))
+    const C = prop === 'quaternion' ? T.QuaternionKeyframeTrack : T.VectorKeyframeTrack
+    tracks.push(new C(t.name, times, values))
+  }
+  return new T.AnimationClip('seated', clip.duration, tracks)
+}
+
+/** @param c {{src:string, anim:string, prefix:string, out:string, head?:number}} */
+window.convert = async (c) => {
+  const m = new T.LoadingManager()
+  m.setURLModifier((u) => (/\.(tga|png|jpg)$/i.test(u) ? PIXEL : u))
+  const loader = new FBXLoader(m)
+  const [avatar, anim] = await Promise.all([loader.loadAsync(c.src), loader.loadAsync(c.anim)])
+  avatar.updateMatrixWorld(true)
+  let mesh
+  avatar.traverse((o) => { if (o.isSkinnedMesh) mesh = o })
+  const key = Object.keys(mesh.morphTargetDictionary)
+  const find = (re) => key.find((k) => re.test(k))
+  const morphNames = [...VISEMES.map((v, i) => [find(new RegExp(`AA_VI_${String(i).padStart(2, '0')}_`)), `viseme_${v}`]),
+    ...FACE.map((f) => [find(new RegExp(`AK_\\d+_${f}$`)), f[0].toLowerCase() + f.slice(1)])]
+  const missing = morphNames.filter(([s]) => !s).map(([, n]) => n)
+  if (missing.length) throw new Error('missing shapes: ' + missing)
+
+  const tex = c.src.slice(0, c.src.lastIndexOf('/') + 1) + c.prefix
+  const root = new T.Group()
+  root.name = 'interviewer'
+  root.scale.setScalar(0.01) // Rocketbox is in centimetres
+  const bip = avatar.children.find((o) => o.isBone)
+  root.add(bip)
+  const stats = {}
+  const mats = [].concat(mesh.material)
+  for (let i = 0; i < mats.length; i++) {
+    const kind = mats[i].name.replace(/^[fm]\d+_/, '')
+    const { geometry, dict } = part(mesh, i, morphNames)
+    const mat = new T.MeshStandardMaterial({ name: kind, metalness: 0, roughness: 1 })
+    const size = kind === 'head' ? 1024 : kind === 'body' ? 1024 : 512
+    const alpha = kind === 'opacity' || kind === 'glasses'
+    const base = kind === 'glasses' ? 'glasses_opacity' : kind
+    mat.map = await texture(`${tex}_${base}_color.tga`, size, { srgb: true })
+    if (!alpha) {
+      mat.normalMap = await texture(`${tex}_${kind}_normal.tga`, kind === 'head' ? 1024 : 512)
+      mat.roughnessMap = await texture(`${tex}_${kind}_specular.tga`, 512, { map: toRoughness(kind === 'head' ? 0.3 : 0.55, kind === 'head' ? 0.72 : 0.95) })
+    } else { mat.roughness = kind === 'glasses' ? 0.2 : 0.7; mat.transparent = true; mat.side = T.DoubleSide }
+    const s = new T.SkinnedMesh(geometry, mat)
+    s.name = kind
+    if (dict) { s.morphTargetDictionary = dict; s.morphTargetInfluences = Object.keys(dict).map(() => 0) }
+    root.add(s)
+    s.bind(mesh.skeleton, mesh.bindMatrix)
+    stats[kind] = { vertices: geometry.attributes.position.count, triangles: geometry.index.count / 3, shapes: dict ? Object.keys(dict).length : 0 }
+  }
+  const clip = seatedClip(anim, new Set(mesh.skeleton.bones.map((b) => b.name)))
+  const glb = await new GLTFExporter().parseAsync(root, { binary: true, animations: [clip], onlyVisible: false })
+  await fetch('/out/' + c.out, { method: 'POST', body: glb })
+  return { out: c.out, kb: Math.round(glb.byteLength / 1024), seconds: clip.duration, tracks: clip.tracks.length, stats }
+}
+window.ok = 1
+</script>
