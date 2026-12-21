@@ -21,8 +21,11 @@ Run 'Frontend unit tests (vitest)' (Join-Path $root 'frontend') { npx vitest run
 Run 'Frontend type-check + build' (Join-Path $root 'frontend') { npm run build }
 Run 'Browser-only version build' (Join-Path $root 'frontend') { npx vite build --mode browser }
 if (-not $SkipE2E) {
+  if (-not (Test-Path (Join-Path $root 'hosting\node_modules'))) { Run 'Install the hosting tools (once)' (Join-Path $root 'hosting') { npm ci --no-audit --no-fund } }
   Run 'End-to-end journey (Playwright, Edge)' (Join-Path $root 'frontend') { npx playwright test }
   Run 'Browser-only version (Playwright, Edge)' (Join-Path $root 'frontend') { npm run e2e:browser }
+  Run 'Database rules (Firebase test tools)' (Join-Path $root 'hosting') { npm run test:rules }
+  Run 'Online edition (Playwright, Edge, test accounts)' (Join-Path $root 'frontend') { npm run e2e:online }
 }
 if ($failed.Count) { Write-Host "`nFAILED: $($failed -join ', ')" -ForegroundColor Red; exit 1 }
 Write-Host "`nAll checks passed." -ForegroundColor Green
