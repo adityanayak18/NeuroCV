@@ -13,7 +13,7 @@ import {
 } from './interview'
 import { collapse, compare, head, len, round, sha1, strip } from './py'
 import { buildReport, toMarkdown } from './reports'
-import { RULES } from './rules'
+import { COACH_CAPABILITY, RULES } from './rules'
 import { RECENT_WINDOW } from './selection'
 import type { DocStore, Tx } from './store'
 
@@ -22,8 +22,18 @@ export interface LocalEnv extends Env {
   store(profile: string): DocStore
   profile(): string
   setProfile(id: string): void
+  /** The profile is a signed-in account rather than one of several people sharing this browser. */
+  account?: boolean
+  /** Text that isn't submitted yet stays in this browser (useInterview keeps it) instead of being saved each time. */
+  localDrafts?: boolean
 }
 
+/** What lists, charts and question choice need from every interview, in one document, so they don't read every answer. */
+interface Entry extends Pick<StoredSession, 'id' | 'title' | 'status' | 'config' | 'rubric_version' | 'created_at' | 'updated_at' | 'result'> {
+  length: number
+  question_ids: string[]
+}
+interface Index { id: string; sessions: Entry[] }
 interface StoredReport { id: string; report: Report }
 interface StoredTelemetry { id: string; buckets: TelemetryBucket[] }
 interface StoredMessage extends Omit<CoachMessage, 'created_at'> { created_at: number; key: string; session_ids: string[] }
@@ -39,7 +49,14 @@ const COLLECTIONS = ['sessions', 'reports', 'telemetry', 'threads'] as const
 const noContext = (): ProfileContext => ({ target_role: '', skills: [], projects: [], jd_requirements: [], confirmed: false })
 const defaultSettings = (): ServerSettings => ({ processing_mode: 'local', cloud_consent: { granted: false, categories: [], granted_at: null },
   personalised_cache: false, presence_metrics_consent: false })
-const byNewest = (a: StoredSession, b: StoredSession) => b.created_at - a.created_at
+const byNewest = (a: Entry, b: Entry) => b.created_at - a.created_at
+/** Unfinished interviews to look through for the one to continue. */
+const MAX_OPEN = 10
+
+const entryOf = (s: StoredSession): Entry => ({
+  id: s.id, title: s.title, status: s.status, config: s.config, rubric_version: s.rubric_version, created_at: s.created_at,
+  updated_at: s.updated_at, result: s.result, length: s.order.length, question_ids: [...new Set(s.turns.map((t) => t.question_id))],
+})
 
 // ------------------------------------------------------------------- validation
 
@@ -87,7 +104,7 @@ export function createLocalApi(env: LocalEnv): Api {
   /** The active profile's storage. */
   async function mine(): Promise<DocStore> {
     const id = env.profile()
-    if (id !== DEFAULT_PROFILE && !(await profiles()).some((p) => p.id === id)) {
+    if (!env.account && id !== DEFAULT_PROFILE && !(await profiles()).some((p) => p.id === id)) {
       env.setProfile(DEFAULT_PROFILE)
       throw new ApiError(404, 'PROFILE_NOT_FOUND', 'The active profile no longer exists.', 'Reload the app; it will switch to the default profile.')
     }
@@ -110,6 +127,18 @@ export function createLocalApi(env: LocalEnv): Api {
     })
   }
   const changed = async (id: string, run: (s: StoredSession) => void): Promise<SessionView> => sessionView((await change(id, run)).s)
+
+  const index = async (t: DocStore | Tx): Promise<Entry[]> => (await t.get<Index>('app', 'index'))?.sessions ?? []
+  const putIndex = (t: Tx, sessions: Entry[]) => t.put('app', { id: 'index', sessions } as Index)
+  const listed = (sessions: Entry[], s: StoredSession): Entry[] => [...sessions.filter((e) => e.id !== s.id), entryOf(s)]
+  const paused = (id: string, on: boolean): Promise<SessionView> => mine().then((store) => store.tx(async (t) => {
+    const s = await sessionIn(t, id)
+    const sessions = await index(t)
+    setPaused(env, s, on)
+    t.put('sessions', s)
+    putIndex(t, listed(sessions, s))
+    return sessionView(s)
+  }))
 
   async function reportIn(store: DocStore, id: string, message: string, recovery = 'Finish the interview first.', status = 404): Promise<Report> {
     const r = await store.get<StoredReport>('reports', id)
@@ -184,29 +213,33 @@ export function createLocalApi(env: LocalEnv): Api {
       // The id comes from the request's key, so a double click opens the same interview instead of a second one.
       const id = `ses_${sha1(`${env.profile()} ${key}`).slice(0, 20)}`
       const recent = new Map<string, number>()
-      ;(await store.all<StoredSession>('sessions')).sort(byNewest).slice(0, RECENT_WINDOW).forEach((s, age) => {
-        for (const t of s.turns) if (!recent.has(t.question_id)) recent.set(t.question_id, age)
+      ;(await index(store)).sort(byNewest).slice(0, RECENT_WINDOW).forEach((s, age) => {
+        for (const q of s.question_ids) if (!recent.has(q)) recent.set(q, age)
       })
       return sessionView(await store.tx(async (t) => {
         const existing = await t.get<StoredSession>('sessions', id)
         if (existing) return existing
+        const sessions = await index(t)
         const s = createSession(env, id, cfg, (await me(t)).context ?? null, recent)
         t.put('sessions', s)
+        putIndex(t, listed(sessions, s))
         return s
       }))
     },
     resumable: async () => {
-      const [s] = (await (await mine()).all<StoredSession>('sessions')).filter((x) => x.status !== 'completed')
-        .sort((a, b) => b.updated_at - a.updated_at)
+      const store = await mine()
+      const open = (await index(store)).filter((e) => e.status !== 'completed').sort((a, b) => b.updated_at - a.updated_at).slice(0, MAX_OPEN)
+      const loaded = await Promise.all(open.map((e) => store.get<StoredSession>('sessions', e.id)))
+      const [s] = loaded.flatMap((x) => x ?? []).sort((a, b) => b.updated_at - a.updated_at)
       return { session: s ? sessionView(s) : null }
     },
     session: async (id) => sessionView(await sessionIn(await mine(), id)),
     answer: (id, turn, body) => changed(id, (s) => submitAnswer(env, s, turn, body)),
     skip: (id, turn, key) => changed(id, (s) => skipTurn(env, s, turn, key)),
     hint: async (id, turn) => ({ hints: (await change(id, (s) => requestHint(s, turn))).value }),
-    draft: async (id, turn, draft, revision) => (await change(id, (s) => saveDraft(s, turn, draft, revision))).value,
-    pause: (id) => changed(id, (s) => setPaused(env, s, true)),
-    resume: (id) => changed(id, (s) => setPaused(env, s, false)),
+    draft: async (id, turn, draft, revision) => env.localDrafts ? { saved: true, revision } : (await change(id, (s) => saveDraft(s, turn, draft, revision))).value,
+    pause: (id) => paused(id, true),
+    resume: (id) => paused(id, false),
     telemetry: async (id, turnId, buckets) => (await mine()).tx(async (t) => {
       const s = await sessionIn(t, id)
       if (!(await me(t)).settings?.presence_metrics_consent) {
@@ -234,6 +267,7 @@ export function createLocalApi(env: LocalEnv): Api {
       const existing = await t.get<StoredReport>('reports', id)
       if (existing) return response(existing.report)
       const telemetry = await t.get<StoredTelemetry>('telemetry', id)
+      const sessions = await index(t)
       const now = env.now()
       s.status = 'completed'
       s.updated_at = now
@@ -244,6 +278,7 @@ export function createLocalApi(env: LocalEnv): Api {
       s.result = { status, overall, rubric_version: s.rubric_version, dimensions: Object.fromEntries(dimensions.map((d) => [d.key, d.average])) }
       t.put('sessions', s)
       t.put('reports', { id, report } as StoredReport)
+      putIndex(t, listed(sessions, s))
       return response(report)
     }),
     report: async (id) => {
@@ -270,6 +305,7 @@ export function createLocalApi(env: LocalEnv): Api {
         const s = await t.get<StoredSession>('sessions', id)
         if (!s) throw new ApiError(404, 'NOT_FOUND', 'Interview was not found.', 'It may already be deleted.')
         const telemetry = await t.get<StoredTelemetry>('telemetry', id)
+        const sessions = await index(t)
         // Unlink the interview from coaching threads and drop messages that cite it or were built from it.
         const linked: StoredThread[] = []
         let messages = 0
@@ -282,6 +318,7 @@ export function createLocalApi(env: LocalEnv): Api {
         }
         linked.forEach((th) => t.put('threads', th))
         for (const coll of ['sessions', 'reports', 'telemetry'] as const) t.del(coll, id)
+        putIndex(t, sessions.filter((e) => e.id !== id))
         return { deleted: { turns: s.turns.length, telemetry: telemetry?.buckets.length ?? 0, reports: s.result ? 1 : 0, coach_messages: messages, sessions: 1 } }
       })
     },
@@ -290,9 +327,13 @@ export function createLocalApi(env: LocalEnv): Api {
       const [sessions, telemetry, threads] = await Promise.all([store.all<StoredSession>('sessions'), store.all<StoredTelemetry>('telemetry'),
         store.all<StoredThread>('threads')])
       const ids = await Promise.all(COLLECTIONS.map(async (coll) => [coll, (await store.all(coll)).map((d) => d.id)] as const))
+      // In portions, because databases limit how much one change may touch. The list goes last: if this is interrupted,
+      // what is left is still visible and can be deleted again.
+      const all = ids.flatMap(([coll, list]) => list.map((id) => [coll, id] as const))
+      for (let i = 0; i < all.length; i += 200) await store.tx(async (t) => all.slice(i, i + 200).forEach(([coll, id]) => t.del(coll, id)))
       await store.tx(async (t) => {
+        t.del('app', 'index')
         t.del('app', 'me')
-        for (const [coll, list] of ids) list.forEach((id) => t.del(coll, id))
       })
       const count = <T>(list: T[], n: (x: T) => number) => list.reduce((a, x) => a + n(x), 0)
       return {
@@ -313,18 +354,18 @@ export function createLocalApi(env: LocalEnv): Api {
       const { q, role, mode, status } = params
       const limit = Number(params.limit ?? 20)
       const offset = Number(params.offset ?? 0)
-      const rows = (await (await mine()).all<StoredSession>('sessions')).filter((s) =>
+      const rows = (await index(await mine())).filter((s) =>
         (!q || s.title.toLowerCase().includes(String(q).toLowerCase())) && (!role || s.config.role === role)
         && (!mode || s.config.mode === mode) && (!status || s.status === status)).sort(byNewest)
       const items = rows.slice(offset, offset + limit).map((s): HistoryItem => ({
         id: s.id, title: s.title, status: s.status, created_at: iso(s.created_at), role: s.config.role, mode: s.config.mode,
-        practice: s.config.practice, length: s.order.length, rubric_version: s.rubric_version, report_status: s.result?.status ?? null,
+        practice: s.config.practice, length: s.length, rubric_version: s.rubric_version, report_status: s.result?.status ?? null,
         overall: s.result?.overall ?? null,
       }))
       return { items, total: rows.length, limit, offset }
     },
     progress: async () => {
-      const points = (await (await mine()).all<StoredSession>('sessions')).sort(byNewest).filter((s) => s.result).slice(0, 100).reverse()
+      const points = (await index(await mine())).sort(byNewest).filter((s) => s.result).slice(0, 100).reverse()
         .map((s) => ({ session_id: s.id, title: s.title, date: iso(s.created_at), mode: s.config.mode, ...s.result! }))
       const versions = [...new Set(points.map((p) => p.rubric_version))].sort(compare)
       return { points, rubric_versions: versions,
@@ -369,7 +410,7 @@ export function createLocalApi(env: LocalEnv): Api {
     threads: async () => ({
       threads: (await (await mine()).all<StoredThread>('threads')).sort((a, b) => b.updated_at - a.updated_at)
         .map((t) => ({ id: t.id, title: t.title, session_ids: t.session_ids, updated_at: iso(t.updated_at) })),
-      capability: RULES.coach_capability,
+      capability: COACH_CAPABILITY,
     }),
     createThread: async (session_ids, title = 'Coaching') => {
       const store = await mine()
@@ -401,7 +442,7 @@ export function createLocalApi(env: LocalEnv): Api {
         throw new ApiError(422, 'EMPTY_MESSAGE', 'Type a question for the coach.', 'Write a question or choose a coaching action.')
       }
       const ids = [...new Set(body.session_ids?.length ? atMost(body.session_ids, 'session_ids', 10) : thread.session_ids)]
-      const saved = async (session: StoredSession): Promise<SavedReport[]> => {
+      const saved = async (session: SavedReport['session']): Promise<SavedReport[]> => {
         const r = await store.get<StoredReport>('reports', session.id)
         return r ? [{ session, report: r.report }] : []
       }
@@ -409,7 +450,7 @@ export function createLocalApi(env: LocalEnv): Api {
       for (const sid of ids) reports.push(...await saved(await sessionIn(store, sid)))
       const fromHistory = body.action === 'micro_drill' || body.action === 'study_plan' || (body.action === 'ask' && detectIntent(asked))
       if (!ids.length && fromHistory) {
-        const latest = (await store.all<StoredSession>('sessions')).filter((s) => s.result).sort(byNewest).slice(0, 10).reverse()
+        const latest = (await index(store)).filter((s) => s.result).sort(byNewest).slice(0, 10).reverse()
         for (const s of latest) reports.push(...await saved(s))
       }
       const reply = localReply(body.action, asked, body.turn_ref ?? null, (await me(store)).context ?? noContext(), reports)
