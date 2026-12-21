@@ -3,7 +3,7 @@
 Local-first AI mock interviews and career coaching. Practise realistic interviews for software, AI/ML, data, product, HR or your own role. Get a transparent, evidence-based review and turn it into a next practice step. Everything runs on your computer and costs nothing.
 
 - **Private by default.** Answers, reports and history live in a SQLite file under `%LOCALAPPDATA%\NeuroCV`. The browser may only talk to the local server (enforced with a Content-Security-Policy and a same-origin guard). Raw audio, camera frames and face landmarks are never stored or sent.
-- **Works offline** after the one-time setup. Fonts, icons, the 3D scene, MediaPipe WASM and the face model are all bundled locally.
+- **Works offline** after the one-time setup. Fonts, icons, the interviewers and their voices, MediaPipe WASM and the face model are all stored locally.
 - **Honest scoring.** Every 0–100 number is a *practice estimate* from a published rubric (0–4 per dimension, fixed weights) with a quoted excerpt from your own answer as evidence. Camera and microphone never affect scores, and nothing infers emotion, confidence or personality.
 - **Optional models.** Feedback works fully without any model. You can add a local model (Ollama) or your own Gemini API key; cloud use needs explicit consent, has per-category controls, redacts personal details, and has a request budget of zero by default.
 
@@ -20,7 +20,7 @@ cd C:\path\to\NeuroCV
 .\scripts\start.ps1
 ```
 
-`setup.ps1` creates `backend\.venv`, installs dependencies, copies the MediaPipe runtime, downloads the 3.6 MB face model and the 31 MB speech model once (checksum-verified), builds the web app and creates `backend\.env` from safe defaults. `start.ps1` runs one local process on <http://127.0.0.1:8000> and opens your browser.
+`setup.ps1` creates `backend\.venv`, installs dependencies, copies the MediaPipe runtime, downloads the face model (3.6 MB), the dictation model (31 MB) and the interviewer's voice (100 MB) once (checksum-verified), builds the web app and creates `backend\.env` from safe defaults. `start.ps1` runs one local process on <http://127.0.0.1:8000> and opens your browser.
 
 If PowerShell blocks scripts, allow them for this window only:
 
@@ -38,7 +38,7 @@ Other options:
 .\scripts\setup.ps1 -SkipModel
 ```
 
-`-SkipModel` sets up without the face and speech models. The optional camera framing check and on-device dictation then stay off (unless the browser has its own on-device speech); everything else works.
+`-SkipModel` sets up without these downloads. The optional camera framing check and on-device dictation then stay off (unless the browser has its own on-device speech) and the interviewer uses your browser's voice; everything else works.
 
 ## Using it
 
@@ -51,7 +51,8 @@ Other options:
 3. **Interview room.**
    - Type or dictate answers. Drafts autosave and survive refreshes and crashes.
    - Use hints (guided mode), pause, or end early.
-   - The interviewer is a 3D presence with a 2D fallback, a reduced-motion mode and a battery saver.
+   - A person interviews you face to face: Maya, Claire, Daniel or Martin, picked at random for each interview, or choose one under **Your interviewer**. They ask out loud, their lips follow the speech, and they look at you and nod while you answer.
+   - Slow computers, battery saver and **Still picture** show a portrait instead. Reduced motion is respected. **No person** brings back the abstract orb.
 4. **Review.**
    - Overall estimate, the single highest-priority next action, strengths, prioritised improvements linked to evidence, and a skill radar.
    - A timeline, plus per-question grades with reasons, a quoted excerpt, a fix and an improved example.
@@ -68,7 +69,8 @@ Other options:
 
 ### Speech
 
-- **Text-to-speech** uses your system voices. In strict local mode it only uses voices the browser reports as on-device.
+- **The interviewer's voice** is the Kokoro speech model, running inside NeuroCV's own server on this computer. Question text is not sent anywhere, stored or logged for this. English with American accents. If it isn't installed, your browser's voice is used; in strict local mode only voices the browser reports as on-device.
+- After a page refresh browsers block sound until you click, so a **Tap to hear the question** button appears.
 - **Dictation works on-device in any modern browser.** NeuroCV picks the first of these that is available:
   1. The browser's own on-device recognition (for example Chrome on desktop with its speech pack installed).
   2. NeuroCV's own speech model, Moonshine Tiny (English), running in a background worker via Transformers.js. The browser downloads it from NeuroCV once (about 45 MB with its runtime), caches it and then works offline. Microphone audio stays in memory, is cut into utterances at pauses, transcribed and discarded. Text appears a moment after each pause rather than word by word.
@@ -137,7 +139,7 @@ backend/   FastAPI app (python -m neurocv)
   tests/             pytest suite
 frontend/  React 19 + TypeScript (strict) + Vite + Tailwind 4 + Motion + three.js / R3F
   src/features       home, setup, interview, review, history/compare, coach, settings
-  src/studio         3D/2D interviewer presence (sceneBus keeps per-frame data out of React)
+  src/studio         3D/2D interviewer presence (sceneBus keeps per-frame data out of React); `characters.ts` lists the interviewers
   src/adapters       speech, microphone level, on-device face analysis (MediaPipe in a worker)
   e2e/               Playwright journeys
 scripts/   setup.ps1, start.ps1, dev.ps1, check.ps1
@@ -164,7 +166,7 @@ The server binds to `127.0.0.1`, checks Host and Origin headers, validates all i
 - **`npm ci` fails with EPERM / EBUSY inside OneDrive.** OneDrive can lock files in `node_modules`. Pause OneDrive syncing during setup, or move the project outside OneDrive.
 - **Port 8000 is in use.** Run `.\scripts\start.ps1 -Port 8010`.
 - **Camera check says the model is missing.** Run `cd frontend; npm run setup:assets` (needs internet once).
-- **3D interviewer is slow.** Choose **Low** or **2D only** in Settings → Appearance, or turn on Battery saver. Auto quality also steps down when the measured FPS drops.
+- **3D interviewer is slow.** Choose **Low** or **Still picture** in Settings → Interviewer, or turn on Battery saver. Auto quality also steps down when the measured FPS drops.
 
 ## Status
 
