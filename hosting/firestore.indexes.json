@@ -1,0 +1,10 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    { "collectionGroup": "app", "fieldPath": "*", "indexes": [] },
+    { "collectionGroup": "sessions", "fieldPath": "*", "indexes": [] },
+    { "collectionGroup": "reports", "fieldPath": "*", "indexes": [] },
+    { "collectionGroup": "telemetry", "fieldPath": "*", "indexes": [] },
+    { "collectionGroup": "threads", "fieldPath": "*", "indexes": [] }
+  ]
+}
