@@ -50,8 +50,13 @@ _INJECTION = re.compile(
     r"disregard .{0,30}instructions|act as |<\s*/?\s*(?:script|system)\b)", re.IGNORECASE)
 
 
+# PDFs often join letters into one character ("tra\ufb03c"), which would hide words from every search below.
+_LIGATURES = str.maketrans({"\x00": " ", "\ufb00": "ff", "\ufb01": "fi", "\ufb02": "fl", "\ufb03": "ffi", "\ufb04": "ffl",
+                            "\ufb05": "st", "\ufb06": "st"})
+
+
 def _clean(text: str) -> str:
-    text = text.replace("\x00", " ")
+    text = text.translate(_LIGATURES)
     text = re.sub(r"[ \t\r\f\v]+", " ", text)
     return re.sub(r"\n{3,}", "\n\n", text).strip()
 
