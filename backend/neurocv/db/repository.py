@@ -158,11 +158,12 @@ async def latest_resumable(db: AsyncSession, profile_id: str) -> InterviewSessio
 
 
 async def reports_for_profile(db: AsyncSession, profile_id: str, limit: int = 50) -> list[tuple[InterviewSession, Report]]:
+    """The latest ``limit`` finished interviews, oldest first."""
     rows = await db.execute(
         select(InterviewSession, Report).join(Report, Report.session_id == InterviewSession.id)
-        .where(InterviewSession.profile_id == profile_id).order_by(InterviewSession.created_at.asc()).limit(limit)
+        .where(InterviewSession.profile_id == profile_id).order_by(InterviewSession.created_at.desc()).limit(limit)
     )
-    return [(r[0], r[1]) for r in rows.all()]
+    return [(r[0], r[1]) for r in rows.all()][::-1]
 
 
 async def log_event(db: AsyncSession, profile_id: str, name: str, props: dict[str, Any]) -> None:

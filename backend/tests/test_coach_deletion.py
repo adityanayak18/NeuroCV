@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 
 from neurocv.core import tiers
-from tests.conftest import answer, key, start
+from tests.conftest import STRONG_TECH, answer, key, start
 
 API = "/api/v1"
 BEH = "We had a disagreement once and we discussed it as a team and it was fine."
@@ -114,3 +114,22 @@ def test_coach_answers_common_questions_from_reports(client: TestClient) -> None
     # Without attached sessions the coach uses the profile's recent reports.
     bare = client.post(f"{API}/coach/threads", json={"session_ids": []}).json()
     assert msg(client, bare["id"], text="where should I start?")["coach"]["content"].startswith("**Practise ")
+
+
+def test_coach_and_progress_use_the_latest_interviews(client) -> None:  # noqa: ANN001
+    ids = []
+    for _ in range(11):
+        s = start(client)
+        client.post(f"/api/v1/sessions/{s['id']}/finish", json={"idempotency_key": key("f")})
+        ids.append(s["id"])
+    pts = client.get("/api/v1/progress").json()["points"]
+    assert [p["session_id"] for p in pts] == ids
+    s = start(client)
+    s = answer(client, s, STRONG_TECH)
+    s = answer(client, s, STRONG_TECH)
+    s = answer(client, s, STRONG_TECH)
+    client.post(f"/api/v1/sessions/{s['id']}/finish", json={"idempotency_key": key("f")})
+    t = client.post("/api/v1/coach/threads", json={"title": "t"}).json()
+    r = client.post(f"/api/v1/coach/threads/{t['id']}/messages",
+                    json={"text": "what should I practise first?", "idempotency_key": key("m")}).json()
+    assert r["coach"]["citations"] and r["coach"]["citations"][0]["session_id"] == s["id"]
