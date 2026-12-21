@@ -16,6 +16,7 @@ import { usePrefs } from '../../lib/prefs'
 import { api } from '../../lib/api'
 import { duration, words } from '../../lib/format'
 import type { Evaluation, Turn } from '../../lib/types'
+import { ONLINE } from '../../lib/edition'
 import { Alert, Badge, Button } from '../../components/ui'
 import { ConfirmDialog, useToast } from '../../components/overlays'
 
@@ -28,9 +29,9 @@ const DICTATION_ERRORS: Record<string, string> = {
 }
 
 function SaveIndicator({ state }: { state: string }) {
-  const map: Record<string, [string, string]> = {
-    idle: ['', ''], saving: ['Saving draft…', 'text-muted'], saved: ['Draft saved', 'text-ok'],
-    offline: ['Saved on this device — will sync', 'text-warn'],
+  const map: Record<string, [text: string, colour: string]> = {
+    idle: ['', ''], saving: ['Saving draft…', 'text-muted'], saved: [ONLINE ? 'Draft kept in this browser' : 'Draft saved', 'text-ok'],
+    offline: ONLINE ? ['Draft kept in this browser', 'text-ok'] : ['Saved on this device — will sync', 'text-warn'],
   }
   const [label, cls] = map[state] ?? ['', '']
   return <span role="status" aria-live="polite" className={`text-xs ${cls}`}>{label}</span>

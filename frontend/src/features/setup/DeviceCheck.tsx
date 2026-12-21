@@ -48,7 +48,7 @@ export function DeviceCheck() {
     <div className="grid gap-4 lg:grid-cols-3">
       <div className="rounded-xl border border-line p-4">
         <p className="flex items-center gap-2 text-sm font-semibold"><Mic className="size-4" aria-hidden /> Microphone level</p>
-        <p className="mt-1 text-xs text-muted">Measured locally with Web Audio. Nothing is recorded.</p>
+        <p className="mt-1 text-xs text-muted">Measured on this device. Nothing is recorded.</p>
         <div className="mt-3 h-2 rounded bg-surface-2" role="meter" aria-label="Microphone level" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(level * 100)}>
           <div className="h-2 rounded bg-accent transition-[width]" style={{ width: `${Math.round(level * 100)}%` }} />
         </div>
@@ -67,7 +67,7 @@ export function DeviceCheck() {
 
       <div className="rounded-xl border border-line p-4">
         <p className="flex items-center gap-2 text-sm font-semibold"><Camera className="size-4" aria-hidden /> Camera framing (optional)</p>
-        <p className="mt-1 text-xs text-muted">Face analysis runs on this computer. Frames are never saved or sent.</p>
+        <p className="mt-1 text-xs text-muted">Face analysis runs on this device. Frames are never saved or sent.</p>
         <Button size="sm" className="mt-3" onClick={() => setCam((c) => !c)}>{cam ? 'Stop camera' : 'Check camera'}</Button>
         {cam && (
           <div className="mt-3">

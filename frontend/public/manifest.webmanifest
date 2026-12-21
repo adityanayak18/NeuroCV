@@ -1,7 +1,7 @@
 {
   "name": "NeuroCV — AI interview practice",
   "short_name": "NeuroCV",
-  "description": "Local-first mock interviews, transparent scoring and coaching.",
+  "description": "Face-to-face mock interviews, transparent scoring and coaching.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

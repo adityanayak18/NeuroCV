@@ -8,6 +8,7 @@ import type { HistoryItem, ModeKey, RoleKey } from '../../lib/types'
 import { Alert, Badge, Button, Card, EmptyState, PageHeader, Spinner } from '../../components/ui'
 import { ConfirmDialog, useToast } from '../../components/overlays'
 import { TrendChart } from '../review/charts'
+import { ONLINE, PLACE, SERVERLESS } from '../../lib/edition'
 
 const PAGE = 20
 
@@ -67,7 +68,7 @@ export default function HistoryPage() {
         actions={selected.length === 2 ? (
           <Button variant="primary" icon={<GitCompareArrows className="size-4" />} onClick={() => nav(`/compare?a=${selected[0]}&b=${selected[1]}`)}>Compare selected</Button>
         ) : undefined}>
-        Stored only on this computer. Select two completed interviews to compare them.
+        {ONLINE ? 'Saved in your account.' : `Stored only ${SERVERLESS ? 'in this browser' : 'on this computer'}.`} Select two completed interviews to compare them.
       </PageHeader>
 
       {points.filter((p) => p.overall != null).length >= 2 && (
@@ -145,7 +146,7 @@ export default function HistoryPage() {
       {selected.length === 1 && <p className="mt-3 text-center text-sm text-muted">Select one more completed interview to compare.</p>}
 
       <ConfirmDialog open={!!toDelete} onClose={() => setToDelete(null)} title="Delete this interview?" confirmLabel="Delete permanently" busy={deleting} onConfirm={del}
-        body={<>“{toDelete?.title}” and its answers, report, presence summaries and linked coach messages will be removed from this computer. This cannot be undone.</>} />
+        body={<>“{toDelete?.title}” and its answers, report, presence summaries and linked coach messages will be removed from {PLACE}. This cannot be undone.</>} />
     </div>
   )
 }

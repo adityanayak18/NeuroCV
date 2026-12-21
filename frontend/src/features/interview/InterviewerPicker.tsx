@@ -4,6 +4,7 @@ import { naturalVoiceAvailable } from '../../adapters/naturalVoice'
 import { speak, stopSpeaking } from '../../adapters/speech'
 import { usePrefs } from '../../lib/prefs'
 import { CHARACTERS, type Character, type CharacterId, type InterviewerChoice } from '../../studio/characters'
+import { SERVERLESS } from '../../lib/edition'
 
 /** Choose who interviews you, and hear each voice first. */
 export function InterviewerPicker() {
@@ -58,8 +59,8 @@ export function InterviewerPicker() {
         {option('orb', 'No person', 'An abstract animation instead', plain(<Sparkles className="size-8" />))}
       </div>
       <p className="mt-3 text-xs text-muted">
-        These are 3D characters made by artists, not real people. {natural === false
-          ? 'The natural voices aren’t installed, so your browser’s own voice is used. Run scripts\\setup.ps1 to add them.'
+        These are 3D characters made by artists, not real people. {SERVERLESS ? 'Their voices are computer-made recordings. Questions that quote your resume are asked without reading out the details.'
+          : natural === false ? 'The natural voices aren’t installed, so your browser’s own voice is used. Run scripts\\setup.ps1 to add them.'
           : 'Their voices are produced on the computer running NeuroCV; nothing is sent to an outside service.'}
       </p>
       <p role="status" className="text-xs text-warn">{message}</p>

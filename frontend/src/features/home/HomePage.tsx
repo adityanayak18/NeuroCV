@@ -9,6 +9,7 @@ import { dateTime, scoreBand } from '../../lib/format'
 import { Alert, Badge, Button, Card, PageHeader, Spinner } from '../../components/ui'
 import { useToast } from '../../components/overlays'
 import { TrendChart } from '../review/charts'
+import { ONLINE, SERVERLESS } from '../../lib/edition'
 
 export default function HomePage() {
   const nav = useNavigate()
@@ -43,7 +44,8 @@ export default function HomePage() {
   return (
     <div className="mx-auto max-w-5xl">
       <PageHeader kicker="Interview studio" title={firstTime ? 'Your first question is one click away' : 'Welcome back'}>
-        Practise realistic interviews locally. Your answers, feedback and history stay on this computer.
+        {ONLINE ? 'Practise realistic interviews, face to face. Your answers, feedback and history are saved in your account.'
+          : `Practise realistic interviews locally. Your answers, feedback and history stay ${SERVERLESS ? 'in this browser' : 'on this computer'}.`}
       </PageHeader>
 
       {(resumable.error || progress.error) && (

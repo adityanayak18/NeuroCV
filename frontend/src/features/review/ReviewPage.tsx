@@ -10,6 +10,7 @@ import { ConfirmDialog, Drawer, useToast } from '../../components/overlays'
 import { Markdown } from '../../components/Markdown'
 import { Gauge, RadarChart, Timeline } from './charts'
 import { CoachPanel } from '../coach/CoachPanel'
+import { PLACE, SERVERLESS } from '../../lib/edition'
 
 function Excerpt({ answer, ev }: { answer: string; ev: NonNullable<ReportQuestion['evaluation']> }) {
   if (!ev.evidence) return null
@@ -286,7 +287,7 @@ export default function ReviewPage() {
           <Button onClick={() => exportFile('json')} busy={busy === 'json'} icon={<FileJson className="size-4" />}>JSON</Button>
           <Button onClick={() => window.print()} icon={<Printer className="size-4" />}>Print / save as PDF</Button>
           <Button onClick={() => setCoachTurn(null)} icon={<MessagesSquare className="size-4" />}>Open coach</Button>
-          <Button onClick={enrich} busy={busy === 'enrich'} icon={<Sparkles className="size-4" />}>Enhance with optional model</Button>
+          {!SERVERLESS && <Button onClick={enrich} busy={busy === 'enrich'} icon={<Sparkles className="size-4" />}>Enhance with optional model</Button>}
           <Button variant="danger" onClick={() => setConfirmDelete(true)} icon={<Trash2 className="size-4" />}>Delete</Button>
         </div>
         <p className="mt-3 text-xs text-muted">{r.limits} Exports reflect this saved report (schema v{r.schema_version}).</p>
@@ -297,7 +298,7 @@ export default function ReviewPage() {
       </Drawer>
       <ConfirmDialog open={confirmDelete} onClose={() => setConfirmDelete(false)} title="Delete this interview?" confirmLabel="Delete permanently"
         busy={busy === 'delete'} onConfirm={del}
-        body={<>This permanently removes the answers, report, presence summaries and coach messages linked to this session from this computer. Files you already exported are not affected.</>} />
+        body={<>This permanently removes the answers, report, presence summaries and coach messages linked to this session from {PLACE}. Files you already exported are not affected.</>} />
     </div>
   )
 }

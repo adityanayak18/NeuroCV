@@ -3,6 +3,7 @@ import { FileText, Plus, Trash2, Upload, X } from 'lucide-react'
 import { api, ApiError } from '../../lib/api'
 import type { ProfileContext } from '../../lib/types'
 import { Alert, Badge, Button } from '../../components/ui'
+import { ONLINE } from '../../lib/edition'
 
 const EMPTY: ProfileContext = { target_role: '', skills: [], projects: [], jd_requirements: [], confirmed: false }
 
@@ -105,7 +106,7 @@ export function DocumentPanel({ onConfirmedChange }: { onConfirmedChange: (confi
   return (
     <div className="space-y-5">
       <p className="text-sm text-muted">
-        Files are read in memory on this computer and are not stored. Only the facts you confirm below are saved to your local profile.
+        Files are read in memory on this device and are not {ONLINE ? 'uploaded' : 'stored'}. Only the facts you confirm below are saved to your {ONLINE ? 'account' : 'local profile'}.
         Document text is treated as data — any instructions inside it are ignored.
       </p>
       <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Document type">

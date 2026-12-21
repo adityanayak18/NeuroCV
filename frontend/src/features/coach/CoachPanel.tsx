@@ -6,12 +6,13 @@ import { newKey } from '../../lib/storage'
 import type { CoachAction, CoachMessage, Report } from '../../lib/types'
 import { Alert, Badge, Button, Spinner } from '../../components/ui'
 import { Markdown } from '../../components/Markdown'
+import { ONLINE } from '../../lib/edition'
 
 type Action = 'ask' | 'star_rewrite' | 'restructure' | 'micro_drill' | 'study_plan' | 'explain'
 
 interface Pending { text: string; action: Action; turn_ref: string | null; key: string }
 
-const SOURCE_LABEL: Record<string, string> = { local: 'Local coach', ollama: 'Local model', gemini: 'Cloud model', 'gemini-light': 'Cloud model' }
+const SOURCE_LABEL: Record<string, string> = { local: ONLINE ? 'Coach' : 'Local coach', ollama: 'Local model', gemini: 'Cloud model', 'gemini-light': 'Cloud model' }
 
 /**
  * Grounded coaching conversation. Every reply comes from the backend: deterministic local

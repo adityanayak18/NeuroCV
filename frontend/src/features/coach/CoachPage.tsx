@@ -6,6 +6,7 @@ import { dateTime } from '../../lib/format'
 import { Alert, Button, Card, PageHeader, Spinner } from '../../components/ui'
 import { ConfirmDialog, useToast } from '../../components/overlays'
 import { CoachPanel } from './CoachPanel'
+import { PLACE } from '../../lib/edition'
 
 export default function CoachPage() {
   const toast = useToast()
@@ -81,7 +82,7 @@ export default function CoachPage() {
         </Card>
       </div>
       <ConfirmDialog open={!!toDelete} onClose={() => setToDelete(null)} title="Delete this conversation?" confirmLabel="Delete" busy={deleting} onConfirm={del}
-        body="The messages in this coaching conversation are removed from this computer. Your interview reports are not affected." />
+        body={`The messages in this coaching conversation are removed from ${PLACE}. Your interview reports are not affected.`} />
     </div>
   )
 }

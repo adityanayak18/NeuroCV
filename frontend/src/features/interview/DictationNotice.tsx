@@ -5,6 +5,7 @@ import { canInstallOnDevice, installOnDeviceSpeech, recognitionLocality, type Re
 import { modelAvailability, type ModelAvailability } from '../../adapters/dictation/modelEngine'
 import type { Prefs } from '../../lib/prefs'
 import { Button } from '../../components/ui'
+import { SERVERLESS } from '../../lib/edition'
 
 /**
  * Which recogniser dictation uses:
@@ -88,10 +89,10 @@ export function DictationNotice({ locality, model, prefs, installing, installErr
   let text: string
   let action: ReactNode = null
   if (locality === 'on-device-downloadable' && canInstallOnDevice()) {
-    text = 'Dictation can run on this computer after a one-time English speech download from your browser. Your interview audio never leaves the device.'
+    text = 'Dictation can run on this device after a one-time English speech download from your browser. Your interview audio never leaves the device.'
     action = <Button size="sm" onClick={onInstall} busy={installing} icon={<Download className="size-4" />}>{installing ? 'Downloading speech pack…' : 'Download on-device speech'}</Button>
   } else if (model === 'missing') {
-    text = 'NeuroCV’s on-device speech model isn’t installed. Run scripts\\setup.ps1 once to add it'
+    text = (SERVERLESS ? 'NeuroCV’s on-device speech model couldn’t be found. Reload the page' : 'NeuroCV’s on-device speech model isn’t installed. Run scripts\\setup.ps1 once to add it')
       + (locality === 'unsupported' ? ', or keep typing.' : ', or allow your browser’s online speech in Settings.')
     if (locality !== 'unsupported') action = settings
   } else if (locality === 'unsupported') {
