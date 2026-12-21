@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { BrainCircuit, Camera, CameraOff, Check, CircleStop, Lightbulb, Loader2, Mic, MicOff, Pause, Play, Repeat2, SendHorizontal, SkipForward, Volume2, VolumeX } from 'lucide-react'
 import { useInterview } from './useInterview'
 import { Stage } from '../../studio/Stage'
+import { interviewerFor, lineBefore } from '../../studio/characters'
 import { acknowledge, sceneBus, setMicLevel, setSceneState } from '../../studio/sceneBus'
-import { speak, startDictation, stopSpeaking, type DictationHandle } from '../../adapters/speech'
+import { isSpeaking, speak, startDictation, stopSpeaking, type DictationHandle } from '../../adapters/speech'
+import { prepareSpeech } from '../../adapters/naturalVoice'
 import { disposeModel, loadModel, modelCached, startModelDictation } from '../../adapters/dictation/modelEngine'
 import { chooseEngine, DictationNotice, useSpeechLocality } from './DictationNotice'
 import { classifyMediaError, MEDIA_MESSAGES, startMicMeter, type MicMeter } from '../../adapters/audioLevel'
@@ -167,6 +169,35 @@ export default function InterviewPage() {
     try { await api.telemetry(id, turnId, buckets) } catch { /* non-blocking: presence never affects answers */ }
   }, [vision, presenceConsent, id])
 
+  // ---------------------------------------------------------------- the interviewer
+  const interviewer = useMemo(() => interviewerFor(id, prefs.interviewer), [id, prefs.interviewer])
+  const nothingAnswered = !!session && session.turns.every((t) => t.status === 'pending' || t.status === 'asked')
+  /** What to say for a turn: a short human lead-in, then the question exactly as shown on screen. */
+  const script = useCallback((t: Turn, opening: boolean) => {
+    const lead = interviewer ? lineBefore(interviewer, t, opening) : ''
+    return lead ? `${lead} ${t.prompt}` : t.prompt
+  }, [interviewer])
+  const [needsTap, setNeedsTap] = useState(false)
+  const ask = useCallback(async (text: string) => {
+    setNeedsTap(false)
+    setSceneState('asking')
+    const r = await speak(text, { strictLocal: prefs.strictLocal, voice: interviewer?.voice, gender: interviewer?.gender })
+    // Cut off by a newer question: that one is in charge of the scene now.
+    if (sceneBus.state === 'asking' && !(r === 'cancelled' && isSpeaking())) setSceneState('idle')
+    if (r === 'blocked') setNeedsTap(true)
+    return r
+  }, [interviewer, prefs.strictLocal])
+
+  useEffect(() => { if (prefs.voiceOutput && interviewer) void api.prepareVoice().catch(() => undefined) }, [prefs.voiceOutput, interviewer])
+
+  // Get the next question's audio ready while this one is being answered, so it starts without a pause.
+  const upcoming = session?.turns.find((t) => t.kind === 'primary' && t.status === 'pending' && t.id !== session.current_turn_id)
+  useEffect(() => {
+    if (!prefs.voiceOutput || !interviewer || !upcoming || session?.status !== 'active') return
+    const t = window.setTimeout(() => void prepareSpeech(script(upcoming, false), interviewer.voice), 4000)
+    return () => clearTimeout(t)
+  }, [upcoming, interviewer, prefs.voiceOutput, script, session?.status])
+
   // ---------------------------------------------------------------- question lifecycle
   const askedFor = useRef<string | null>(null)
   useEffect(() => {
@@ -180,13 +211,11 @@ export default function InterviewPage() {
     setAnnounce(`${current.kind === 'followup' ? 'Follow-up' : `Question ${current.position + 1}`}: ${current.prompt}`)
     questionRef.current?.focus({ preventScroll: true })
     if (prefs.voiceOutput && session?.status === 'active') {
-      setSceneState('asking')
-      void speak(current.prompt, { strictLocal: prefs.strictLocal }).then((r) => {
-        if (r === 'unavailable') toast('No on-device voice is available — voice output is off.', 'info')
-        if (sceneBus.state === 'asking') setSceneState('idle')
+      void ask(script(current, nothingAnswered)).then((r) => {
+        if (r === 'unavailable') toast('No on-device voice is available. Questions are shown as text.', 'info')
       })
     } else setSceneState('idle')
-  }, [current, prefs.voiceOutput, prefs.strictLocal, session?.status, toast, vision])
+  }, [current, prefs.voiceOutput, session?.status, toast, vision, ask, script, nothingAnswered])
 
   useEffect(() => {
     if (session?.status === 'paused') { setSceneState('paused'); stopMedia(); stopSpeaking() }
@@ -228,7 +257,7 @@ export default function InterviewPage() {
       elapsed_ms: Math.round(performance.now() - turnShownAt.current) }, finalText)
     if (s) {
       acknowledge()
-      setSceneState('feedback')
+      if (!isSpeaking()) setSceneState('feedback') // the next question may already be on its way
       setShowFeedback(true)
       setAnnounce('Answer saved.')
       window.setTimeout(() => { if (sceneBus.state === 'feedback') setSceneState('idle') }, 1600)
@@ -252,8 +281,7 @@ export default function InterviewPage() {
   const repeat = () => {
     if (!current) return
     if (prefs.voiceOutput) {
-      setSceneState('asking')
-      void speak(current.prompt, { strictLocal: prefs.strictLocal }).then(() => sceneBus.state === 'asking' && setSceneState('idle'))
+      void ask(current.prompt)
     }
     setAnnounce(current.prompt)
     questionRef.current?.focus()
@@ -319,7 +347,12 @@ export default function InterviewPage() {
       </header>
 
       <div className="studio-glow flex min-h-0 flex-1 flex-col items-center px-4 pb-4 md:px-6">
-        <div className="mt-2 md:mt-6"><Stage size={typeof window !== 'undefined' && window.innerWidth < 640 ? 170 : 250} /></div>
+        <div className="relative mt-2 flex w-full justify-center md:mt-5">
+          <Stage size={typeof window !== 'undefined' && window.innerWidth < 640 ? 170 : 250} character={interviewer} />
+          {needsTap && current && !paused && (
+            <Button size="sm" variant="primary" className="absolute bottom-3" onClick={repeat} icon={<Volume2 className="size-4" />}>Tap to hear the question</Button>
+          )}
+        </div>
 
         <div className="w-full max-w-3xl">
           {paused ? (
