@@ -1,6 +1,6 @@
 # Third-party licence inventory
 
-Generated from installed package metadata on 2026-12-11 (`frontend/node_modules/*/package.json`, Python `importlib.metadata`).
+Generated from installed package metadata on 2026-12-11, interviewer and voice entries added 2026-12-21 (`frontend/node_modules/*/package.json`, Python `importlib.metadata`).
 Re-check before any commercial release: transitive dependencies are not listed here, and licences can change between versions.
 
 All direct dependencies use permissive licences (MIT, ISC, BSD-3-Clause, Apache-2.0, SIL OFL 1.1). None are copyleft.
@@ -22,6 +22,7 @@ All direct dependencies use permissive licences (MIT, ISC, BSD-3-Clause, Apache-
 | Face Landmarker model (`face_landmarker.task`, float16 v1) | — | Apache-2.0 (per the MediaPipe model card) | Downloaded once by `npm run setup:assets` from `storage.googleapis.com/mediapipe-models`, SHA-256 pinned. Not committed. |
 | @huggingface/transformers (Transformers.js) | 4.3.2 | Apache-2.0 | On-device dictation, in a worker |
 | onnxruntime-web | 1.31.0-dev.20260914 (via Transformers.js) | MIT | CPU WASM runtime copied to `public/ort` |
+| Interviewer characters (`public/characters/*.glb`, `*.webp`) | Microsoft Rocketbox, 2026-12-21 | MIT, © 2020 Microsoft | Business_Female_01/02, Business_Male_04/06 and two seated animations, converted with `frontend/tools/characters`. Licence text ships as `public/characters/LICENSE.txt` |
 | Moonshine Tiny speech model (`onnx-community/moonshine-tiny-ONNX`, 8-bit) | rev `a6da124` | MIT (Useful Sensors; ONNX export by onnx-community) | Downloaded once by `npm run setup:assets` from huggingface.co, every file SHA-256 pinned (~31 MB). Not committed. Served by NeuroCV itself; the browser caches it. |
 
 Apache-2.0 components require keeping their licence and NOTICE text when redistributed. `node_modules/@mediapipe/tasks-vision/LICENSE` and `NOTICE`, and `node_modules/@huggingface/transformers/LICENSE`, should be included in any packaged distribution (desktop installer, Android app).
@@ -39,9 +40,15 @@ Apache-2.0 components require keeping their licence and NOTICE text when redistr
 | pypdf | 7.3.0 | BSD-3-Clause |
 | python-multipart | 0.0.34 | Apache-2.0 |
 | httpx | 0.29.0 | BSD-3-Clause |
+| onnxruntime | 1.32.0 | MIT |
+| numpy | 2.5.5 | BSD-3-Clause |
+| Kokoro-82M voice model (`onnx-community/Kokoro-82M-v1.0-ONNX-timestamped`, 8-bit) and 4 voices | revs `dd4401a`, `1939ad2` | Apache-2.0 (hexgrad) |
+| Misaki pronunciation dictionaries (`us_gold.json`, `us_silver.json`) | rev `fba1236` | Apache-2.0 (hexgrad) |
 | google-genai (optional, only used with your own key) | 3.7.0 | Apache-2.0 |
 
-Full pinned set: `backend/requirements.lock`.
+Full pinned set: `backend/requirements.lock`. The voice files are downloaded once by `python -m neurocv.voice_setup`, SHA-256 pinned, and are not in the repository.
+
+**Do not add `kokoro-js`, `phonemizer` or eSpeak NG.** They are the usual way to run Kokoro, but eSpeak NG is GPL-3.0 even inside packages labelled Apache-2.0. NeuroCV has its own pronunciation code (`services/voice/pronounce.py`) so the app stays free of copyleft code.
 
 ## Development and test only (not shipped)
 
