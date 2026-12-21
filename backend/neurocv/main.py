@@ -14,18 +14,19 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from neurocv import __version__
 from neurocv.api.deps import AppState
-from neurocv.api.routes import coach, history, sessions, system
+from neurocv.api.routes import coach, history, sessions, system, voice
 from neurocv.core.config import Settings, get_settings
 from neurocv.core.errors import AppError
 from neurocv.db import repository as repo
 from neurocv.db.database import Database
 from neurocv.services.cache import Cache
 from neurocv.services.llm_router import Router
+from neurocv.services.voice import VoiceEngine
 
 log = logging.getLogger("neurocv")
 API = "/api/v1"
 # Static folders that hold optional downloaded models and runtimes (see frontend/scripts/setup-assets.mjs).
-ASSET_DIRS = ("models/", "ort/", "mediapipe/")
+ASSET_DIRS = ("models/", "ort/", "mediapipe/", "characters/")
 
 
 CSP = ("connect-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; "
@@ -44,7 +45,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         async with db.sessionmaker() as s:
             await repo.ensure_default_profile(s)
         cache = Cache(db.sessionmaker, settings.cache_ttl_seconds, settings.cache_memory_entries, settings.cache_db_entries)
-        app.state.neurocv = AppState(settings=settings, db=db, cache=cache, router=Router(settings, db.sessionmaker, cache))
+        app.state.neurocv = AppState(settings=settings, db=db, cache=cache, router=Router(settings, db.sessionmaker, cache),
+                                     voice=VoiceEngine(settings.voice_dir))
         yield
         await db.dispose()
 
@@ -92,7 +94,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             422, "VALIDATION_ERROR", "Some fields are invalid.", "Correct the highlighted fields and try again.",
             details).body())
 
-    for r in (system.router, sessions.router, history.router, coach.router):
+    for r in (system.router, sessions.router, history.router, coach.router, voice.router):
         app.include_router(r, prefix=API)
 
     dist: Path = settings.frontend_dist

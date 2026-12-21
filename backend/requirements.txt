@@ -10,3 +10,6 @@ python-multipart>=0.0.34
 httpx>=0.29,<1
 # Optional cloud provider SDK; only used if you add your own key to backend/.env.
 google-genai>=3.7,<4
+# Interviewer voice: runs the Kokoro speech model on this computer's CPU (MIT / BSD).
+onnxruntime>=1.32,<2
+numpy>=2.5,<3

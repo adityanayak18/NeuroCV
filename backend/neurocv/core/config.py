@@ -52,6 +52,9 @@ class Settings(BaseSettings):
     database_url: str | None = None  # overrides data_dir/neurocv.db when set
     frontend_dist: Path = REPO_DIR / "frontend" / "dist"
 
+    # Interviewer voice model (optional; installed by scripts/setup.ps1)
+    voice_dir: Path = BACKEND_DIR / "models" / "kokoro"
+
     # Upload limits
     max_upload_bytes: int = Field(default=5 * 1024 * 1024, ge=1024, le=20 * 1024 * 1024)
     max_pdf_pages: int = Field(default=12, ge=1, le=50)

@@ -24,6 +24,7 @@ frontend/.e2e-data/
 frontend/public/mediapipe/
 frontend/public/models/
 frontend/public/ort/
+backend/models/
 
 # OS / editor
 desktop.ini

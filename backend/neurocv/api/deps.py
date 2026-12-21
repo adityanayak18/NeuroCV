@@ -14,6 +14,7 @@ from neurocv.db.database import Database
 from neurocv.db.models import InterviewSession
 from neurocv.services.cache import Cache
 from neurocv.services.llm_router import Router
+from neurocv.services.voice import VoiceEngine
 
 
 @dataclass
@@ -22,6 +23,7 @@ class AppState:
     db: Database
     cache: Cache
     router: Router
+    voice: VoiceEngine
 
 
 def state(request: Request) -> AppState:
