@@ -239,3 +239,27 @@ body {
 @layer base {
   .grid > * { min-width: 0; }
 }
+
+/* ------------------------------------------------- the interviewer's call window */
+.call-window {
+  margin: 0;
+  width: min(100%, calc(clamp(180px, 36dvh, 400px) * 4 / 3));
+  aspect-ratio: 4 / 3;
+  background: #3a4048;
+  box-shadow: 0 24px 60px -30px rgb(0 0 0 / 0.8);
+}
+@media (max-width: 639px) {
+  .call-window { width: min(100%, calc(clamp(170px, 27dvh, 300px) * 4 / 3)); }
+}
+/* An out-of-focus office: window light on one side, shelves on the other. */
+.call-room {
+  background:
+    radial-gradient(38% 60% at 12% 22%, rgb(255 244 224 / 0.75), transparent 70%),
+    radial-gradient(10% 16% at 82% 24%, rgb(214 164 98 / 0.55), transparent 75%),
+    radial-gradient(9% 13% at 93% 47%, rgb(96 138 128 / 0.6), transparent 75%),
+    radial-gradient(8% 18% at 72% 48%, rgb(126 88 66 / 0.5), transparent 75%),
+    linear-gradient(90deg, transparent 63%, rgb(52 43 38 / 0.55) 74%, rgb(44 37 34 / 0.75)),
+    linear-gradient(#a9a49b, #77736d 62%, #4b4744);
+  filter: blur(6px);
+  transform: scale(1.08);
+}
