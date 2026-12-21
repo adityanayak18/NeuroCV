@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Camera, Mic, Volume2 } from 'lucide-react'
 import { classifyMediaError, MEDIA_MESSAGES, startMicMeter, type MicMeter } from '../../adapters/audioLevel'
-import { localVoices, speak, synthesisSupported } from '../../adapters/speech'
+import { speak, synthesisSupported } from '../../adapters/speech'
 import { chooseEngine, DictationNotice, ENGINE_TEXT, useSpeechLocality } from '../interview/DictationNotice'
 import { useVision } from '../../adapters/vision/useVision'
+import { CHARACTERS, characterById } from '../../studio/characters'
 import { usePrefs } from '../../lib/prefs'
 import { Alert, Badge, Button, Toggle } from '../../components/ui'
 
@@ -37,7 +38,8 @@ export function DeviceCheck() {
   }
 
   const testVoice = async () => {
-    const r = await speak('Hello. This is how interview questions will sound.', { strictLocal: prefs.strictLocal })
+    const who = characterById(prefs.interviewer) ?? CHARACTERS[0]!
+    const r = await speak('Hello. This is how interview questions will sound.', { strictLocal: prefs.strictLocal, voice: who.voice, gender: who.gender })
     setVoiceMsg(r === 'unavailable' ? (synthesisSupported() ? 'No on-device voice is installed, so voice output stays off. Questions are always shown as text.' : 'Speech output is not supported in this browser.') : '')
   }
 
@@ -58,8 +60,8 @@ export function DeviceCheck() {
 
       <div className="rounded-xl border border-line p-4">
         <p className="flex items-center gap-2 text-sm font-semibold"><Volume2 className="size-4" aria-hidden /> Interviewer voice</p>
-        <p className="mt-1 text-xs text-muted">{localVoices().length ? `${localVoices().length} on-device English voice(s) found.` : 'Uses on-device voices only in strict local mode.'}</p>
-        <Button size="sm" className="mt-3" onClick={testVoice} disabled={!synthesisSupported()}>Play sample</Button>
+        <p className="mt-1 text-xs text-muted">Check that you can hear questions through your speakers or headphones.</p>
+        <Button size="sm" className="mt-3" onClick={testVoice}>Play sample</Button>
         {voiceMsg && <p className="mt-2 text-xs text-muted">{voiceMsg}</p>}
       </div>
 

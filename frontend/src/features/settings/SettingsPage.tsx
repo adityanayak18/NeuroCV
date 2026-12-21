@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Activity, ArrowLeft, Database, Eye, Palette, Server, ShieldCheck, Trash2, Users } from 'lucide-react'
+import { Activity, ArrowLeft, Database, Eye, Palette, Server, ShieldCheck, Trash2, UserRound, Users } from 'lucide-react'
 import { activeProfile, api, ApiError, setActiveProfile } from '../../lib/api'
 import { usePrefs, type Prefs } from '../../lib/prefs'
 import { clearPrivateStore } from '../../lib/storage'
@@ -11,6 +11,7 @@ import { sceneBus } from '../../studio/sceneBus'
 import { blocked } from '../../lib/networkGuard'
 import { modelAvailability, modelCached, removeModelCache, type ModelAvailability } from '../../adapters/dictation/modelEngine'
 import { Alert, Badge, Button, Card, PageHeader, Segmented, Spinner, Toggle } from '../../components/ui'
+import { InterviewerPicker } from '../interview/InterviewerPicker'
 import { ConfirmDialog, Dialog, useToast } from '../../components/overlays'
 
 type Category = ServerSettings['cloud_consent']['categories'][number]
@@ -24,6 +25,7 @@ const CATEGORIES: { key: Category; label: string; detail: string }[] = [
 const LICENSES: [string, string][] = [
   ['React, React Router, Vite, Vitest', 'MIT'], ['Tailwind CSS, Motion', 'MIT'], ['Three.js, React Three Fiber, Drei', 'MIT'],
   ['Lucide icons', 'ISC'], ['Inter, Fraunces (Fontsource)', 'SIL OFL 1.1'], ['MediaPipe Tasks Vision + Face Landmarker model', 'Apache-2.0'],
+  ['Interviewer characters: Microsoft Rocketbox', 'MIT'], ['Interviewer voice: Kokoro-82M, Misaki dictionaries', 'Apache-2.0'], ['ONNX Runtime', 'MIT'],
   ['FastAPI, Pydantic, SQLAlchemy, Uvicorn, HTTPX', 'MIT / BSD'], ['pypdf', 'BSD-3-Clause'], ['google-genai SDK (optional)', 'Apache-2.0'],
 ]
 
@@ -190,13 +192,17 @@ export default function SettingsPage() {
         <Segmented label="Motion" value={prefs.motion} onChange={p('motion')}
           options={[{ value: 'system', label: 'Follow system' }, { value: 'reduced', label: 'Reduced' }, { value: 'full', label: 'Full' }]} />
         <Segmented label="Contrast" value={prefs.contrast} onChange={p('contrast')} options={[{ value: 'normal', label: 'Standard' }, { value: 'high', label: 'High contrast' }]} />
-        <Segmented label="Interviewer visuals" value={prefs.quality} onChange={p('quality')}
-          options={[{ value: 'auto', label: 'Auto', hint: 'Adapts to measured FPS' }, { value: 'high', label: 'High' }, { value: 'low', label: 'Low' }, { value: '2d', label: '2D only', hint: 'No WebGL' }]} />
         <div className="divide-y divide-line">
-          <Toggle label="Battery saver" checked={prefs.batterySaver} onChange={p('batterySaver')} description="Uses the 2D interviewer and slower camera sampling." />
-          <Toggle label="Read questions aloud" checked={prefs.voiceOutput} onChange={p('voiceOutput')} description="Uses your system’s speech voices. In strict local mode only on-device voices are used." />
+          <Toggle label="Battery saver" checked={prefs.batterySaver} onChange={p('batterySaver')} description="Shows a still picture of the interviewer and slows camera sampling." />
           <Toggle label="Show elapsed time by default" checked={prefs.showElapsed} onChange={p('showElapsed')} />
         </div>
+      </Section>
+
+      <Section id="s-interviewer" icon={<UserRound className="size-5" />} title="Interviewer">
+        <InterviewerPicker />
+        <Segmented label="Picture quality" value={prefs.quality} onChange={p('quality')}
+          options={[{ value: 'auto', label: 'Auto', hint: 'Adapts to this device' }, { value: 'high', label: 'High' }, { value: 'low', label: 'Low' }, { value: '2d', label: 'Still picture', hint: 'No 3D' }]} />
+        <Toggle label="Ask questions out loud" checked={prefs.voiceOutput} onChange={p('voiceOutput')} description="The question is always shown as text too. Voices run on the computer running NeuroCV; if they aren’t installed, your browser’s own voice is used." />
       </Section>
 
       <Section id="s-privacy" icon={<ShieldCheck className="size-5" />} title="Privacy">

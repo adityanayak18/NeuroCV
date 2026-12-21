@@ -9,6 +9,7 @@ import type { Difficulty, ModeKey, Practice, RoleKey, Seniority, SessionConfig }
 import { Alert, Button, Card, PageHeader, Segmented, Toggle } from '../../components/ui'
 import { DocumentPanel } from './DocumentPanel'
 import { DeviceCheck } from './DeviceCheck'
+import { InterviewerPicker } from '../interview/InterviewerPicker'
 
 const MODE_HINTS: Record<ModeKey, string> = {
   technical: 'Concepts, reasoning, trade-offs',
@@ -113,6 +114,10 @@ export default function SetupPage() {
                 description="Probes one missing detail (a trade-off, edge case or result). At most one per question and two per session." />
               <Toggle label="Show elapsed time" checked={cfg.show_timer} onChange={(show_timer) => set({ show_timer })} />
             </div>
+          </Section>
+
+          <Section id="sec-interviewer" title="Your interviewer">
+            <InterviewerPicker />
           </Section>
 
           <Section id="sec-context" title="Resume and job description (optional)" open={false}>
