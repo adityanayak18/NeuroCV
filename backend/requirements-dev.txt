@@ -2,3 +2,4 @@
 pytest>=9.2
 pytest-asyncio>=1.5
 ruff>=0.17
+soundfile>=0.14  # tools/record_voices.py only
