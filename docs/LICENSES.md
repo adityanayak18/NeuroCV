@@ -23,6 +23,7 @@ All direct dependencies use permissive licences (MIT, ISC, BSD-3-Clause, Apache-
 | @huggingface/transformers (Transformers.js) | 4.3.2 | Apache-2.0 | On-device dictation, in a worker |
 | onnxruntime-web | 1.31.0-dev.20260914 (via Transformers.js) | MIT | CPU WASM runtime copied to `public/ort` |
 | Interviewer characters (`public/characters/*.glb`, `*.webp`) | Microsoft Rocketbox, 2026-12-21 | MIT, © 2020 Microsoft | Business_Female_01/02, Business_Male_04/06 and two seated animations, converted with `frontend/tools/characters`. Licence text ships as `public/characters/LICENSE.txt` |
+| firebase | 13.5.1 | Apache-2.0 | Sign-in and database, online edition only |
 | pdfjs-dist (PDF.js) | 6.5.438 | Apache-2.0 | Reads resume PDFs in the browser-only version |
 | Moonshine Tiny speech model (`onnx-community/moonshine-tiny-ONNX`, 8-bit) | rev `a6da124` | MIT (Useful Sensors; ONNX export by onnx-community) | Downloaded once by `npm run setup:assets` from huggingface.co, every file SHA-256 pinned (~31 MB). Not committed. Served by NeuroCV itself; the browser caches it. |
 
@@ -77,3 +78,13 @@ Full pinned set: `backend/requirements.lock`. The voice files are downloaded onc
 ## Original content
 
 The question bank (161 questions), rubric text, hints, reference outlines, UI copy, icon and 3D presence design are original to this project.
+
+## Tools that are not part of the app
+
+| Package | Licence | Use |
+|---|---|---|
+| firebase-tools, @firebase/rules-unit-testing, firebase-admin | MIT / Apache-2.0 | Local test copies, publishing the database rules, backups (`hosting/`) |
+| wrangler | MIT OR Apache-2.0 | Local copy of Cloudflare Pages, uploading the website (`hosting/`) |
+| soundfile (libsndfile, LAME) | BSD-3-Clause (LGPL-2.1 libraries) | Makes the MP3 recordings (`backend/tools/record_voices.py`) |
+
+The online edition ships the licence texts of its JavaScript packages as `/licenses.md`, made at build time.
