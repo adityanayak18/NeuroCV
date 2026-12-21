@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import type { InterviewerChoice } from '../studio/characters'
 import { readStore, writeStore } from './storage'
 
 export interface Prefs {
@@ -10,6 +11,7 @@ export interface Prefs {
   strictLocal: boolean // blocks any browser feature that may send audio/text off-device
   cloudSpeechOptIn: boolean
   voiceOutput: boolean
+  interviewer: InterviewerChoice
   showElapsed: boolean
 }
 
@@ -21,7 +23,8 @@ export const DEFAULT_PREFS: Prefs = {
   batterySaver: false,
   strictLocal: true,
   cloudSpeechOptIn: false,
-  voiceOutput: false,
+  voiceOutput: true, // the interviewer asks out loud; the question is always on screen too
+  interviewer: 'random',
   showElapsed: true,
 }
 
@@ -32,8 +35,15 @@ function systemReduced(): boolean {
   return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 }
 
+/** Preferences saved before there was an interviewer had voice off only because that was the default then. */
+export function loadPrefs(): Prefs {
+  const saved = readStore<Partial<Prefs>>(KEY, {})
+  if (!('interviewer' in saved)) delete saved.voiceOutput
+  return { ...DEFAULT_PREFS, ...saved }
+}
+
 export function PrefsProvider({ children }: { children: ReactNode }) {
-  const [prefs, setPrefs] = useState<Prefs>(() => ({ ...DEFAULT_PREFS, ...readStore<Partial<Prefs>>(KEY, {}) }))
+  const [prefs, setPrefs] = useState<Prefs>(loadPrefs)
   const [sysReduced, setSysReduced] = useState(systemReduced)
 
   useEffect(() => {

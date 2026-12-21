@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
-import { PrefsProvider, usePrefs } from './prefs'
+import { loadPrefs, PrefsProvider, usePrefs } from './prefs'
 
 const wrapper = ({ children }: { children: ReactNode }) => <PrefsProvider>{children}</PrefsProvider>
 
@@ -23,5 +23,12 @@ describe('preferences', () => {
     expect(document.documentElement.dataset.theme).toBe('dark')
     expect(document.documentElement.dataset.contrast).toBe('high')
     expect(JSON.parse(localStorage.getItem('neurocv.prefs')!)).toMatchObject({ theme: 'dark' })
+  })
+
+  it('turns the voice on once for people whose settings predate the interviewer, then respects their choice', () => {
+    localStorage.setItem('neurocv.prefs', JSON.stringify({ theme: 'dark', voiceOutput: false }))
+    expect(loadPrefs()).toMatchObject({ theme: 'dark', voiceOutput: true, interviewer: 'random' })
+    localStorage.setItem('neurocv.prefs', JSON.stringify({ voiceOutput: false, interviewer: 'maya' }))
+    expect(loadPrefs()).toMatchObject({ voiceOutput: false, interviewer: 'maya' })
   })
 })
