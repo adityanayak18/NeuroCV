@@ -23,7 +23,7 @@ The web build uses a local Python process. Android can't host that conveniently,
 | B. Embed Python (Chaquopy) | Run the existing FastAPI app in-process on Android | Reuses the code as is | Large APK, slow start, awkward lifecycle, licence/cost review of Chaquopy |
 | C. Hosted backend | Phone talks to a server | Simple client | Breaks local-first and ₹0 operation. Needs accounts, a privacy policy and hosting cost. Rejected for now. |
 
-**Option A is built (2026-12-21)** for the hosted web version: `frontend/src/engine`, checked against Python by `frontend/parity`. An Android app can use it as it is; only a storage adapter is missing. Bump the rubric version whenever scoring changes intentionally.
+**Option A is built (2026-12-21)** for the hosted web version: `frontend/src/engine`, checked against Python by `frontend/parity`. An Android app can use it as it is; only a storage adapter is missing. The recorded voices (`frontend/recordings`) can go into the app too. Bump the rubric version whenever scoring changes intentionally.
 
 ## Phases
 
