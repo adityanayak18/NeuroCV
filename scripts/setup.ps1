@@ -3,13 +3,13 @@
   One-time setup for NeuroCV on Windows. Installs Python and Node dependencies locally,
   copies the on-device face model assets, and builds the web app.
 .NOTES
-  Needs internet once (pip, npm, and a ~3.6 MB face model from Google's MediaPipe bucket).
+  Needs internet once (pip, npm, and about 135 MB of models: face check, dictation and the interviewer's voice).
   Afterwards NeuroCV runs fully offline. Nothing is installed system-wide.
 #>
 [CmdletBinding()]
 param(
   [switch]$SkipBuild,
-  [switch]$SkipModel  # skip the face- and speech-model downloads (camera check and on-device dictation stay off)
+  [switch]$SkipModel  # skip the face, dictation and voice downloads (camera check and dictation stay off; browser voice is used)
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -37,6 +37,13 @@ if (-not (Test-Path $venvPy)) { & $pyExe @pyArgs -m venv (Join-Path $backend '.v
 & $venvPy -m pip install --upgrade pip --quiet
 & $venvPy -m pip install -r (Join-Path $backend 'requirements-dev.txt') --quiet
 if ($LASTEXITCODE -ne 0) { throw 'pip install failed.' }
+
+Step 'Preparing the interviewer voice (~100 MB, one time, runs on this PC)'
+Push-Location $backend
+try {
+  if ($SkipModel) { & $venvPy -m neurocv.voice_setup --offline } else { & $venvPy -m neurocv.voice_setup }
+  if ($LASTEXITCODE -ne 0) { Write-Warning 'The interviewer voice is not installed; the browser voice is used instead. Rerun this script to retry.' }
+} finally { Pop-Location }
 
 Step 'Installing web dependencies (frontend\node_modules)'
 Push-Location $frontend
