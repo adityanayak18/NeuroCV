@@ -36,14 +36,13 @@ Cloudflare's paid plan ($5 a month, card needed) could run it. I don't recommend
 
 Listen to the four voices, dictate with your real microphone, and run the camera check.
 
-### Step 1. Move the interview logic into the browser (Claude)
+### Step 1. Move the interview logic into the browser (Claude) — done 2026-12-21
 
-The biggest step. It needs no accounts.
-
-- Rewrite about 2,000 lines of Python logic (questions, scoring, follow-ups, reports, coach, resume reading) in TypeScript.
-- Export the 161 questions automatically, so none are retyped.
-- **Prove that scores don't change:** run the same answers through the old and new versions, and accept the new one only if every score matches.
-- Your PC version keeps working as it does now throughout.
+- Questions, scoring, follow-ups, reports, the coach and resume reading now also exist in TypeScript, in `frontend/src/engine`.
+- The 161 questions and all scoring rules are exported from Python, so none were retyped.
+- **Scores don't change.** Tens of thousands of random answers, plus whole recorded interview histories, gave identical results in both versions. `npm run parity` repeats this with new random answers.
+- A version that needs no server can be built (`npm run build:browser`). It saves interviews in the browser and passed a full interview, history, coach, dictation and PDF test with Python switched off.
+- Your PC version works as before. It is still the one to use, because it has the natural voices.
 
 ### Step 2. Record the voices in advance (Claude)
 
