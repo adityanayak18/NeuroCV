@@ -15,24 +15,13 @@ import type {
   SpeechClip,
   TelemetryMetrics,
 } from './types'
+import { ApiError } from './errors'
 import { readStore, writeStore } from './storage'
 
-const BASE = '/api/v1'
+export { ApiError }
+export type Api = typeof server
 
-export class ApiError extends Error {
-  constructor(
-    public status: number,
-    public code: string,
-    message: string,
-    public recovery: string,
-    public details: { field: string; message: string }[] = [],
-  ) {
-    super(message)
-  }
-  get offline(): boolean {
-    return this.code === 'NETWORK'
-  }
-}
+const BASE = '/api/v1'
 
 export function activeProfile(): string {
   return readStore<string>('neurocv.profile', 'prof_default')
@@ -72,7 +61,7 @@ async function request<T>(method: string, path: string, body?: unknown, init?: {
     err.recovery ?? 'Try again.', err.details ?? [])
 }
 
-export const api = {
+const server = {
   health: () => request<{ status: string; version: string; schema_version: number; schema_head: number }>('GET', '/health'),
   capabilities: () => request<Capabilities>('GET', '/capabilities'),
   rubrics: () => request<{ version: string; rubrics: Record<string, unknown>; scoring: string }>('GET', '/rubrics'),
@@ -111,7 +100,6 @@ export const api = {
   report: (id: string) => request<ReportResponse>('GET', `/sessions/${id}/report`),
   enrich: (id: string) =>
     request<{ enrichment: Enrichment | null; source: string; message?: string }>('POST', `/sessions/${id}/report/enrich`),
-  exportUrl: (id: string, fmt: 'md' | 'json') => `${BASE}/sessions/${id}/export.${fmt}`,
   exportFile: (id: string, fmt: 'md' | 'json') => request<unknown>('GET', `/sessions/${id}/export.${fmt}`),
   deleteSession: (id: string) => request<{ deleted: Record<string, number> }>('DELETE', `/sessions/${id}`),
   history: (params: Record<string, string | number | undefined>) => {
@@ -132,3 +120,16 @@ export const api = {
   sendCoach: (id: string, body: { text: string; action: string; session_ids?: string[]; turn_ref?: string | null; idempotency_key: string }) =>
     request<{ user: CoachMessage; coach: CoachMessage | null }>('POST', `/coach/threads/${id}/messages`, body),
 }
+
+/** Answers every call inside this browser instead of asking the Python server. */
+function inBrowser(): Api {
+  return new Proxy({}, {
+    get: (_, name: keyof Api) => async (...args: unknown[]) => {
+      const { browserApi } = await import('../engine')
+      return (browserApi[name] as (...a: unknown[]) => unknown)(...args)
+    },
+  }) as Api
+}
+
+/** `vite build --mode browser` makes the version that needs no server (docs/DEPLOYMENT_PLAN.md). */
+export const api: Api = import.meta.env.MODE === 'browser' ? inBrowser() : server

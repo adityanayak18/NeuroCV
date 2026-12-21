@@ -16,6 +16,7 @@ __pycache__/
 # Node / build output
 frontend/node_modules/
 frontend/dist/
+frontend/dist-browser/
 frontend/test-results/
 frontend/playwright-report/
 frontend/.e2e-data/
