@@ -19,6 +19,10 @@ Run 'Backend lint (ruff)' (Join-Path $root 'backend') { & $venvPy -m ruff check 
 Run 'Frontend lint (eslint)' (Join-Path $root 'frontend') { npx eslint . }
 Run 'Frontend unit tests (vitest)' (Join-Path $root 'frontend') { npx vitest run }
 Run 'Frontend type-check + build' (Join-Path $root 'frontend') { npm run build }
-if (-not $SkipE2E) { Run 'End-to-end journey (Playwright, Edge)' (Join-Path $root 'frontend') { npx playwright test } }
+Run 'Browser-only version build' (Join-Path $root 'frontend') { npx vite build --mode browser }
+if (-not $SkipE2E) {
+  Run 'End-to-end journey (Playwright, Edge)' (Join-Path $root 'frontend') { npx playwright test }
+  Run 'Browser-only version (Playwright, Edge)' (Join-Path $root 'frontend') { npm run e2e:browser }
+}
 if ($failed.Count) { Write-Host "`nFAILED: $($failed -join ', ')" -ForegroundColor Red; exit 1 }
 Write-Host "`nAll checks passed." -ForegroundColor Green
