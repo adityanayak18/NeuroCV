@@ -202,3 +202,12 @@ test('dictation starts even when a model download drops', async ({ page, context
   expect(dropped).toBeGreaterThan(2)
   problems.set(page, problems.get(page)!.filter((x) => !x.includes('ERR_CONNECTION_RESET')))
 })
+
+test('the camera check works under the strict security rules', async ({ page }) => {
+  await page.goto('/setup')
+  await page.getByText('Device check (optional)').click()
+  await page.getByRole('button', { name: 'Check camera' }).click()
+  await expect(page.getByText('No face')).toBeVisible({ timeout: 30_000 }) // the test camera shows a moving pattern
+  await page.getByRole('button', { name: 'Stop camera' }).click()
+  await page.waitForTimeout(1000) // MediaPipe tries to report its usage now; the guard stops that
+})
