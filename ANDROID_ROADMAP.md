@@ -23,12 +23,12 @@ The web build uses a local Python process. Android can't host that conveniently,
 | B. Embed Python (Chaquopy) | Run the existing FastAPI app in-process on Android | Reuses the code as is | Large APK, slow start, awkward lifecycle, licence/cost review of Chaquopy |
 | C. Hosted backend | Phone talks to a server | Simple client | Breaks local-first and ₹0 operation. Needs accounts, a privacy policy and hosting cost. Rejected for now. |
 
-**Parity strategy for option A:** export every scoring fixture (question, answer, expected dimension grades and score) from the Python tests to JSON. Run the same JSON through both engines in CI, and block any release where scores differ. Bump the rubric version whenever scoring changes intentionally.
+**Option A is built (2026-12-21)** for the hosted web version: `frontend/src/engine`, checked against Python by `frontend/parity`. An Android app can use it as it is; only a storage adapter is missing. Bump the rubric version whenever scoring changes intentionally.
 
 ## Phases
 
-1. **Shared engine (web first).** Extract a TypeScript `engine/` package and generate parity fixtures from pytest. The web app keeps using the backend until parity is green.
-2. **Storage adapter.** Implement the repository interface over `@capacitor-community/sqlite` with the same versioned migrations (v1, v2…) and the same deletion cascades. Keep using `%LOCALAPPDATA%`-style app-private storage; never external storage.
+1. **Shared engine (web first).** Done: see above. The PC version still uses the Python backend.
+2. **Storage adapter.** Implement `DocStore` (`frontend/src/engine/store.ts`: get, all and transactions) over `@capacitor-community/sqlite`, or keep IndexedDB inside the WebView. Keep using `%LOCALAPPDATA%`-style app-private storage; never external storage.
 3. **Capacitor shell.** Wrap the Vite build. Use `androidScheme: https` and bundle assets in the APK (no remote URL). Add a back-button handler that respects open dialogs and the interview's "End" confirmation.
 4. **Speech.**
    - Recognition: use Android's `SpeechRecognizer` through a plugin, with `EXTRA_PREFER_OFFLINE=true`. Report locality honestly; if the device lacks an offline language pack, treat recognition as cloud and keep the existing opt-in gate.
@@ -40,6 +40,6 @@ The web build uses a local Python process. Android can't host that conveniently,
 
 ## Open questions for the owner
 
-- Is dropping the Python backend for the TypeScript engine acceptable? It would also simplify the desktop build.
+- Should the PC version also drop the Python backend once the voices are pre-recorded? It would simplify the desktop build.
 - Should there be Android-only features (e.g. practice reminders via local notifications)?
 - Monetisation model. This affects whether `tiers.py` needs real entitlement checks (Play Billing) — none exist today, deliberately.
