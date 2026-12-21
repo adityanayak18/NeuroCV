@@ -17,6 +17,13 @@ __pycache__/
 frontend/node_modules/
 frontend/dist/
 frontend/dist-browser/
+frontend/dist-online/
+frontend/dist-online-test/
+hosting/node_modules/
+hosting/.wrangler/
+hosting/.firebase/
+hosting/*.log
+.env.*.local
 frontend/test-results/
 frontend/playwright-report/
 frontend/.e2e-data/

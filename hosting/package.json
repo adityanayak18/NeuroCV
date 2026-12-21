@@ -1,0 +1,20 @@
+{
+  "name": "neurocv-hosting",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Database rules, their tests and the deployment tools of the online version",
+  "type": "module",
+  "scripts": {
+    "test:rules": "node with-emulators.mjs vitest run",
+    "backup": "node backup.mjs"
+  },
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
+    "firebase": "13.5.1",
+    "firebase-admin": "14.7.0",
+    "firebase-tools": "14.27.0",
+    "vitest": "5.1.2",
+    "wrangler": "4.176.0"
+  }
+}
