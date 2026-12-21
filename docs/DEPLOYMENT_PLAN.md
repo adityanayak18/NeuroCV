@@ -44,54 +44,47 @@ Listen to the four voices, dictate with your real microphone, and run the camera
 - A version that needs no server can be built (`npm run build:browser`). It saves interviews in the browser and passed a full interview, history, coach, dictation and PDF test with Python switched off.
 - Your PC version works as before. It is still the one to use, because it has the natural voices.
 
-### Step 2. Record the voices in advance (Claude)
+### Step 2. Record the voices in advance (Claude) — done 2026-12-21
 
-- Record all questions, follow-ups and greetings in all four voices, once, on your PC.
-- The questions alone are roughly 55 minutes of audio, or about 15 MB compressed. Follow-ups add more.
+- All questions, follow-ups and greetings are recorded in all four voices, made by your PC: 1,228 files in `frontend/recordings`.
 - Lip movement is saved with each recording, so the interviewers look the same as now.
-- **One limit:** questions built from someone's own resume can't be recorded in advance. Online, those use the browser's voice, with the text on screen as always.
+- **One limit:** questions built from someone's own resume can't be recorded in advance. The interviewer then says "the project shown on your screen" instead of its name.
 
-### Step 3. Add sign-in and saving (Claude)
+### Step 3. Add sign-in and saving (Claude) — done 2026-12-21
 
 - "Sign in with Google" through Firebase. You never handle passwords.
-- Database rules so each person can open **only their own** data, with tests that try to break in.
-- "Delete my data" removes that person's interviews and account.
-- Unfinished answers are kept in the browser and saved to Firebase only on submit, which stays well inside the free limits.
-- Allow the app to contact Firebase and nobody else. Today it blocks every outside address on purpose.
-- Correct the wording. About 20 places say data "stays on this computer", which would be **false** online.
+- Database rules let each person open **only their own** data. 20 tests try to break in, and all are refused.
+- People can download everything, or delete their account and all data themselves.
+- Unfinished answers stay in the browser and are saved only on submit. Lists come from one small document, which keeps the free limits far away.
+- The app can contact Firebase and nobody else.
+- No page claims that data "stays on this computer" online.
+- A privacy policy, terms and a consent step (18+) are included. Have a lawyer check them before opening to everyone.
 
-All of this can be built and tested on your PC with Firebase's free test tools, before any real account exists.
+All of it was tested on your PC with Firebase's free test tools. **Not tested yet:** Google's real sign-in window, which needs your account.
 
-### Step 4. Prepare the Cloudflare version (Claude)
+### Step 4. Prepare the Cloudflare version (Claude) — done 2026-12-21
 
-- Remove one 25.6 MB file that is over Cloudflare's 25 MB limit per file. It looks like an unused duplicate, which I'll confirm by testing dictation without it.
-- Carry over the security settings the Python server sends today.
-- Leave out the optional Gemini and Ollama features online, because they need a server to keep keys secret.
+- The 25.6 MB file was indeed unused and is gone. Dictation works without it.
+- The security settings are carried over and stricter than on the PC.
+- The optional Gemini and Ollama features are left out online.
+- One command publishes it: `scripts\deploy-online.ps1`. It asks before uploading.
 
-### Step 5. Create the accounts (you, with Claude guiding each screen)
+### Step 5. Create the accounts (you) — next
 
-Claude can't create accounts or enter passwords for you.
-
-1. **Firebase:** create a project on the free **Spark** plan. It needs no payment method.
-   - Turn on Google sign-in.
-   - Create a Firestore database in **Mumbai (asia-south1)**. The location **can't be changed later**.
-   - Leave Google Analytics off. NeuroCV promises no tracking.
-2. **Cloudflare:** create a free account and a Pages project.
-3. **Domain:** see below.
+**Follow [GO_LIVE.md](GO_LIVE.md).** It takes about 30 to 40 minutes. Claude can't create accounts or enter passwords for you.
 
 ### Step 6. Private test with 5 to 10 friends (both)
 
-- Only email addresses on your list can use it.
+- Only email addresses on your list can use it. You edit the list in Firebase.
 - Test on real phones, slow laptops and different accents.
 
 **Go further only if:** nobody can see anyone else's data, nothing gets lost, and interviews finish on a phone.
 
 ### Step 7. Open it to everyone (both)
 
-- Privacy policy, terms and a contact address on the site.
-- Clear consent before saving answers or resume facts.
-- Adults only (18+), at least at first. See the legal section.
-- A weekly backup to your PC. Firebase's automatic backups need its paid plan.
+- A lawyer checks the privacy policy and terms.
+- A weekly backup to your PC, with the included tool. Firebase's automatic backups need its paid plan.
+- The steps are in [GO_LIVE.md](GO_LIVE.md).
 
 Nothing goes public without your clear yes.
 
@@ -134,7 +127,7 @@ This is general information, not legal advice. Have a lawyer check it before you
 | Someone sees another person's data | Database rules, tests that attack them, and a check by hand in step 6 |
 | Someone cheats their own score | Possible, because scoring runs on their device. Harmless for private practice, but don't use these scores for hiring or certificates |
 | Someone copies the questions | Possible, because they are sent to the browser. Accept this, or keep future paid questions on a server |
-| Someone floods the database | Rules limit the size and shape of saves, and Firebase App Check can block fake apps |
+| Someone floods the database | Rules limit the size and shape of saves. A person could still use up a day's free limit; saving then stops until the next day. Firebase App Check can be added if it happens |
 | Sign-in fails in some browsers | Serve the sign-in helper from your own domain, as Firebase advises |
 
 ## Decisions for you
