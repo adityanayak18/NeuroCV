@@ -12,7 +12,7 @@ The code is in the owner's **private** GitHub repo `adityanayak18/NeuroCV` (bran
 
 Since the milestones:
 
-- **2026-12-24: the online edition is live for invited testers** at https://neurocv.pages.dev (Firebase `neurocv-d9dfd`, Cloudflare Pages built from GitHub). Step 6 of `docs/DEPLOYMENT_PLAN.md`, the private test, is next.
+- **2026-12-24: the online edition is live for invited testers** at https://neurocv.openarc.in, also https://neurocv.pages.dev (Firebase `neurocv-d9dfd`, Cloudflare Pages built from GitHub). Step 6 of `docs/DEPLOYMENT_PLAN.md`, the private test, is next.
 - **2026-12-21: the online edition is built and tested** (steps 1–4 of `docs/DEPLOYMENT_PLAN.md`). Publishing waits for the owner's Firebase and Cloudflare accounts: `docs/GO_LIVE.md`. See "Browser engine" and "Online edition" below.
 - **2026-12-21: people interview you face to face.** Two women (Maya, Claire) and two men (Daniel, Martin), each with their own face, body and natural voice. One is picked at random per interview; the owner asked for this in place of the orb and the robotic browser voice. See "Interviewers" below.
 - 2026-12-18: dictation works on-device in any modern browser through NeuroCV's own speech model.
@@ -176,7 +176,7 @@ Manual visual review in the in-app browser at 360 × 780, 768 × 1024 and ~800 p
 5. **No service worker.** Offline use works because everything is served by the local backend, but the app isn't installable as a standalone PWA without the server running. A manifest and icons exist.
 6. **Print / Save as PDF** uses print CSS (`details` are force-opened before printing) and has not been inspected visually.
 7. **Profiles are local separators, not accounts.** There is no authentication by design (single-user local app).
-8. **Deployment is private so far.** The step-by-step plan is in `docs/DEPLOYMENT_PLAN.md` (steps 1–5 of 7 done; the site is live for invited addresses, and the own domain is not connected yet). The owner chose Cloudflare hosting, Firebase for data and a domain registered at Vercel on 2026-12-21; the Python server doesn't fit Cloudflare's free limits, so the engine now also runs in the browser. The interviewer's voice needs server CPU (0.4–0.7 s per second of speech on the owner's laptop, one clip at a time; the last of five simultaneous requests waited 21 s), so the online edition plays recordings. A deployed site must use HTTPS (browsers only allow the microphone on secure origins), keep the COOP/COEP headers, and serve `/models/` and `/ort/` (~45 MB). `desktop.ini` (OneDrive) is git-ignored.
+8. **Deployment is private so far.** The step-by-step plan is in `docs/DEPLOYMENT_PLAN.md` (steps 1–5 of 7 done; the site is live for invited addresses at `neurocv.openarc.in`). The owner chose Cloudflare hosting, Firebase for data and a domain registered at Vercel on 2026-12-21; the Python server doesn't fit Cloudflare's free limits, so the engine now also runs in the browser. The interviewer's voice needs server CPU (0.4–0.7 s per second of speech on the owner's laptop, one clip at a time; the last of five simultaneous requests waited 21 s), so the online edition plays recordings. A deployed site must use HTTPS (browsers only allow the microphone on secure origins), keep the COOP/COEP headers, and serve `/models/` and `/ort/` (~45 MB). `desktop.ini` (OneDrive) is git-ignored.
 
 9. **Minor:** the browser console shows a `THREE.Clock` deprecation warning. It comes from inside `@react-three/fiber`, not NeuroCV's code; it should disappear when fiber is upgraded.
 10. **Project titles from some PDFs need tidying.** When a PDF's bullet marks aren't readable text (e.g. printed from a browser), description lines can be listed as projects. The person reviews the list before it is used.
@@ -188,5 +188,5 @@ Manual visual review in the in-app browser at 360 × 780, 768 × 1024 and ~800 p
 - Listen to all four voices and note any word that is mispronounced (see "Interviewers"). Nobody has judged the voices by ear yet: tests check timing, loudness and pitch only.
 - Try a real session with a microphone and webcam, then check Settings → Diagnostics for the measured FPS.
 - If wanted, configure Ollama with a small model and run an "Enhance with optional model" review and a coach question.
-- Private test with friends, then connect `neurocv.openarc.in`: `docs/GO_LIVE.md`.
+- Private test with friends (step 6 of `docs/DEPLOYMENT_PLAN.md`), then opening to everyone: `docs/GO_LIVE.md`.
 - Try dictation with a real microphone, including on a phone; if accuracy is weak, consider Moonshine Base (~64 MB, slower) as an option.
