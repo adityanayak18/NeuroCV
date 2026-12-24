@@ -69,11 +69,11 @@ All of it was tested on your PC with Firebase's free test tools. **Not tested ye
 - The optional Gemini and Ollama features are left out online.
 - Cloudflare builds and publishes the website from GitHub on every push to `master` (`npm run build:cloudflare`). `scripts\deploy-online.ps1` tests and publishes the database rules, and asks before uploading.
 
-### Step 5. Create the accounts (you) — next
+### Step 5. Create the accounts (you) — done 2026-12-24
 
-**Follow [GO_LIVE.md](GO_LIVE.md).** It takes about 30 to 40 minutes. Claude can't create accounts or enter passwords for you.
+**Followed [GO_LIVE.md](GO_LIVE.md).** Firebase project `neurocv-d9dfd` (Spark, Firestore in Mumbai, database rules published) and the Cloudflare Pages project `neurocv`, built from GitHub on every push to `master` that changes `frontend/`. The site is live for invited addresses at <https://neurocv.pages.dev>. Still to do: your own address (`neurocv.openarc.in`, part 4 of the guide).
 
-### Step 6. Private test with 5 to 10 friends (both)
+### Step 6. Private test with 5 to 10 friends (both) — next
 
 - Only email addresses on your list can use it. You edit the list in Firebase.
 - Test on real phones, slow laptops and different accents.
