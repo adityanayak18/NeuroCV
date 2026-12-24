@@ -23,38 +23,48 @@ Do the parts in order. Company screens change, so a button may have a slightly d
 
    The contact email is **shown publicly** on the privacy page, so consider a separate address for it.
 
-## Part 2. Cloudflare (the website)
+## Part 2. Database rules (from your PC)
 
-1. Create a free account at <https://dash.cloudflare.com/sign-up>. You don't need to add a domain or a card.
-2. Connect your PC to both accounts. Each command opens your browser and asks you to allow it:
+The rules decide who may read and write what. Until they are published, nobody can use the database.
+
+1. Connect your PC to Firebase. It opens your browser and asks you to allow it:
 
 ```powershell
 cd hosting; npx firebase login
 ```
 
-```powershell
-cd hosting; npx wrangler login
-```
-
-3. Create the empty website. If the name `neurocv` is taken, choose another and use it from here on:
-
-```powershell
-cd hosting; npx wrangler pages project create neurocv --production-branch main --force
-```
-
-   Cloudflare shows its address, usually `https://neurocv.pages.dev`. `--force` makes a classic Pages project, which the publish script uses. Without it, newer versions of the tool try to make a Workers project instead and stop with "Could not detect a directory containing static files". It's needed only this once.
-
-4. Tell Firebase about that address: Firebase console → Authentication → Settings → **Authorised domains** → Add domain → `neurocv.pages.dev`. Without this, sign-in fails.
-
-## Part 3. Publish
+2. Test and publish the rules. It runs the safety tests first and **asks you to type `yes`** before it uploads anything:
 
 ```powershell
 .\scripts\deploy-online.ps1
 ```
 
-It tests, builds and then **asks you to type `yes`** before it uploads anything. If you chose another name in part 2, add `-Project your-name`.
+Run it again whenever `hosting/firestore.rules` changes. The website doesn't need it: Cloudflare publishes that from GitHub.
 
-Then open the address, sign in and do one interview.
+## Part 3. Cloudflare (the website, built from GitHub)
+
+Cloudflare builds the website from the GitHub repository and publishes it on every push to `master`.
+
+1. Create a free account at <https://dash.cloudflare.com/sign-up> if you don't have one. You don't need to add a domain or a card.
+2. Cloudflare dashboard → **Workers & Pages** → **Create application**. Choose **Pages** → **Import an existing Git repository**. If the screen only offers Workers, look for the link "Looking to deploy Pages? Get started".
+3. Connect GitHub and choose the `NeuroCV` repository. If it isn't listed, choose to add or configure the GitHub account and give Cloudflare access to that repository.
+4. Fill in:
+
+   | Setting | Value |
+   |---|---|
+   | Project name | `neurocv` (gives `neurocv.pages.dev`) |
+   | Production branch | `master` |
+   | Framework preset | None |
+   | Build command | `npm run build:cloudflare` |
+   | Build output directory | `dist-online` |
+   | Root directory (under Advanced) | `frontend` |
+
+5. Under **Environment variables**, add these five, with the values from your `frontend\.env.online.local`: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID`, `VITE_CONTACT_EMAIL`. They identify your project and are not passwords.
+6. **Save and Deploy.** The first build takes a few minutes: it installs the tools, downloads the face and speech models (checking each against a fixed fingerprint) and builds the site.
+7. Project → **Settings** → **Builds** (or Builds & deployments) → **Preview deployments** → **None**. Otherwise every other branch gets its own public copy, where sign-in doesn't work.
+8. Tell Firebase about the address: Firebase console → Authentication → Settings → **Authorised domains** → Add domain → `neurocv.pages.dev`. Without this, sign-in fails.
+
+Then open `https://neurocv.pages.dev`, sign in and do one interview.
 
 **Please check these three things yourself.** They can't be tested without real accounts:
 
@@ -66,7 +76,7 @@ Then open the address, sign in and do one interview.
 
 1. Cloudflare dashboard → Workers & Pages → `neurocv` → **Custom domains** → Set up a domain → type `neurocv.yourdomain.com`. **Do this first.** The next step alone gives an error page.
 2. Vercel → Domains → your domain → DNS records → Add: Type **CNAME**, Name `neurocv`, Value `neurocv.pages.dev`.
-3. Add `neurocv.yourdomain.com` to Firebase's **Authorised domains**, as in part 2.
+3. Add `neurocv.yourdomain.com` to Firebase's **Authorised domains**, as in part 3.
 
 It usually works within minutes. The main domain and any email on it are not touched.
 
@@ -82,9 +92,9 @@ Go further only if nobody can see anyone else's data, nothing gets lost, and int
 
 1. **Have a lawyer read the privacy policy and terms.** They were written with care, but not by a lawyer.
 2. In `hosting/firestore.rules`, make `openToEveryone()` return `true`.
-3. In `frontend/.env.online.local`, set `VITE_LISTED=1` so search engines can find the site.
+3. In the Cloudflare project's **Settings → Variables**, add `VITE_LISTED` = `1` so search engines can find the site.
 4. Firebase → Authentication → Settings → Branding: set the name people see when they sign in.
-5. Publish again with `.\scripts\deploy-online.ps1`.
+5. Publish the rules with `.\scripts\deploy-online.ps1`, then push to `master` (or press **Retry deployment** in Cloudflare) so the website is rebuilt.
 6. Start weekly safety copies (below).
 
 If you change the privacy policy or terms in a way that matters, change `TERMS_VERSION` in `frontend/src/online/config.ts`. Everyone is then asked to agree again.
@@ -107,7 +117,9 @@ Someone who deletes their account stays in older copies until those are deleted,
 
 | What you see | What to do |
 |---|---|
-| "Sign-in didn't work" right after the Google window | Add the exact address to Authorised domains (part 2, step 4) |
+| "Sign-in didn't work" right after the Google window | Add the exact address to Authorised domains (part 3, step 8) |
+| The Cloudflare build failed | Cloudflare → Workers & Pages → `neurocv` → Deployments → the failed one → View details. "Missing settings" means an environment variable from part 3, step 5 is missing or misspelled |
+| Signed in, but nothing saves | Publish the database rules (part 2) |
 | "NeuroCV is in a private test" for someone you invited | Check the address in `config/access`: small letters, no spaces, the same Google account |
 | "NeuroCV has reached its free limit for today" | It resets around midday or early afternoon in India. Nothing is billed |
 | A change is not visible | Reload the page once |
