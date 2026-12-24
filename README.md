@@ -204,6 +204,6 @@ See [PROJECT_STATUS.md](PROJECT_STATUS.md) for what's done, verification results
 
 ## Licence and security
 
-NeuroCV is MIT licensed: see [LICENSE](LICENSE). Third-party parts keep their own licences, listed in [docs/LICENSES.md](docs/LICENSES.md).
+NeuroCV is MIT licensed: see [LICENSE](LICENSE). Third-party parts keep their own licences, listed in [docs/LICENSES.md](docs/LICENSES.md). The 3D interviewers come from Microsoft Rocketbox, under the MIT licence in `frontend/public/characters/LICENSE.txt`.
 
 To report a security problem, see [SECURITY.md](SECURITY.md). Please don't open a public issue for it.
