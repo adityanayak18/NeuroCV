@@ -2,17 +2,17 @@
 
 Hand-over document for the next developer or AI agent. The authoritative product spec is `NeuroCV-Master-Prompt.md`. Read that first, then this file.
 
-_Last updated: 2026-12-21_
+_Last updated: 2026-12-24_
 
 ## Summary
 
 All six milestones from the master prompt are implemented. The app runs end to end locally with zero cloud calls. Every automated check passes (see Verification).
 
-The code is in the owner's **private** GitHub repo `adityanayak18/NeuroCV` (branch `master`). Nothing has been published or deployed. Commit and push only when the owner asks.
+The code is in the owner's **public** GitHub repo `adityanayak18/NeuroCV` (branch `master`, MIT licence, since 2026-12-24). GitHub runs the checks in `.github/workflows/check.yml` on every push. Commit and push only when the owner asks.
 
 Since the milestones:
 
-- **2026-12-24: the online edition is live for invited testers** at https://neurocv.openarc.in, also https://neurocv.pages.dev (Firebase `neurocv-d9dfd`, Cloudflare Pages built from GitHub). Step 6 of `docs/DEPLOYMENT_PLAN.md`, the private test, is next.
+- **2026-12-24: the online edition is open to everyone** at https://neurocv.openarc.in, also https://neurocv.pages.dev (Firebase `neurocv-d9dfd`, Cloudflare Pages built from GitHub). Anyone with a confirmed Google account can sign up; the private test (step 6 of `docs/DEPLOYMENT_PLAN.md`) was skipped at the owner's request. Still open: a lawyer's read of the legal pages, weekly backups.
 - **2026-12-21: the online edition is built and tested** (steps 1–4 of `docs/DEPLOYMENT_PLAN.md`). Publishing waits for the owner's Firebase and Cloudflare accounts: `docs/GO_LIVE.md`. See "Browser engine" and "Online edition" below.
 - **2026-12-21: people interview you face to face.** Two women (Maya, Claire) and two men (Daniel, Martin), each with their own face, body and natural voice. One is picked at random per interview; the owner asked for this in place of the orb and the robotic browser voice. See "Interviewers" below.
 - 2026-12-18: dictation works on-device in any modern browser through NeuroCV's own speech model.
@@ -121,12 +121,12 @@ Porting exposed bugs in the Python version, fixed in both: accented Windows text
 
 - **Editions** are chosen by Vite mode, see `src/lib/edition.ts`. Dynamic imports of `src/online` compare `import.meta.env.MODE` literally, otherwise the PC build would contain them.
 - **Sign-in** (`src/online/firebase.ts`, `SignInPage.tsx`): Google pop-up. The app needs strict isolation headers (threads for dictation) that would break Google's window, so only `/signin` has looser headers and it is always a full page load. No other page loads any outside script.
-- **Data:** `users/{uid}/{app|sessions|reports|telemetry|threads}/{id}`. Each document is one `json` text, or `gz` when longer than 4,000 characters, plus `at`. `hosting/firestore.rules` allows only the owner, only Google accounts, only invited addresses (`config/access`) until `openToEveryone()` returns true.
+- **Data:** `users/{uid}/{app|sessions|reports|telemetry|threads}/{id}`. Each document is one `json` text, or `gz` when longer than 4,000 characters, plus `at`. `hosting/firestore.rules` allows only the owner, only Google accounts with a confirmed address. `openToEveryone()` returns true since 2026-12-24; returning false limits it to the addresses in `config/access`.
 - **Drafts** stay in the browser (`localDrafts`), which saves most of the free writes. Signing out removes them.
 - **Voices:** `frontend/recordings`, made by `backend/tools/record_voices.py` (about an hour for all). `parity/recordings.test.ts` fails when a line is missing. Resume questions are spoken without the quoted fact (`engine/spoken.ts`); this text must match the recorder's.
 - **Hosting:** `frontend/hosting.ts` writes `_headers`, copies the recordings and checks Cloudflare's limits. `hosting/serve.mjs` runs Cloudflare Pages locally; both no-server test suites use it.
 - **Legal pages** (`LegalPages.tsx`) describe what the code does. Keep them true when changing what is stored, and raise `TERMS_VERSION`.
-- **Checked on the live site (2026-12-24):** the real Google window and Firebase project. An invited account signs in; an uninvited one sees "NeuroCV is in a private test". The owner's phone works too. **Not verified yet:** other phones, Firefox and Safari. The automated tests use Firebase's local test copies.
+- **Checked on the live site (2026-12-24):** the real Google window and Firebase project. Before opening up, an invited account signed in and an uninvited one saw "NeuroCV is in a private test". The owner's phone works too. **Not verified yet:** other phones, Firefox and Safari. The automated tests use Firebase's local test copies.
 
 ## Verification (latest run, 2026-12-21, `scripts\check.ps1`)
 
@@ -138,8 +138,8 @@ Porting exposed bugs in the Python version, fixed in both: accented Windows text
 | Frontend unit tests — `vitest run` | **80 passed** in 20 files: browser engine against Python, every recorded line in four voices, interviewer choice and face behaviour, natural voice playback and queueing, portrait fallback, timeline placement, aggregation, Markdown safety, API errors, prefs, draft recovery and idempotent retry, coach retry, network guard, dictation engine choice and notices, browser speech-pack download (incl. timeout), pause segmenter |
 | Type-check (`tsc` app + node configs) and `vite build` | pass |
 | E2E — `playwright test` (installed Edge) | **11 passed, 5 skipped by design** (the full journey, the camera/privacy test and the dictation test run on the desktop project only; the QA walk-through is opt-in) |
-| Database rules — `npm run test:rules` in `hosting` | **21 passed**: other people's data, uninvited or unconfirmed accounts, misuse of one's own space; plus backup and restore |
-| Online edition — `npm run e2e:online` | **7 passed**: sign-in, interview, second device, data download, account deletion (desktop and phone size), uninvited account, two people at one computer, lost connection, recorded voice, headers |
+| Database rules — `npm run test:rules` in `hosting` | **21 passed**: other people's data, unconfirmed or non-Google accounts, misuse of one's own space, anyone confirmed gets in; plus backup and restore |
+| Online edition — `npm run e2e:online` | **7 passed**: sign-in, interview, second device, data download, account deletion (desktop and phone size), sign-up without an invitation, two people at one computer, lost connection, recorded voice, headers |
 | Browser-only version — `npm run e2e:browser` | **8 passed**, with no Python running: full interview, history/compare/coach/delete all, two tabs, profiles, six sample PDFs, blocked storage, dictation with dropped downloads, camera. Every test also asserts zero server calls and zero off-device requests |
 
 The E2E coverage is:
@@ -176,7 +176,7 @@ Manual visual review in the in-app browser at 360 × 780, 768 × 1024 and ~800 p
 5. **No service worker.** Offline use works because everything is served by the local backend, but the app isn't installable as a standalone PWA without the server running. A manifest and icons exist.
 6. **Print / Save as PDF** uses print CSS (`details` are force-opened before printing) and has not been inspected visually.
 7. **Profiles are local separators, not accounts.** There is no authentication by design (single-user local app).
-8. **Deployment is private so far.** The step-by-step plan is in `docs/DEPLOYMENT_PLAN.md` (steps 1–5 of 7 done; the site is live for invited addresses at `neurocv.openarc.in`). The owner chose Cloudflare hosting, Firebase for data and a domain registered at Vercel on 2026-12-21; the Python server doesn't fit Cloudflare's free limits, so the engine now also runs in the browser. The interviewer's voice needs server CPU (0.4–0.7 s per second of speech on the owner's laptop, one clip at a time; the last of five simultaneous requests waited 21 s), so the online edition plays recordings. A deployed site must use HTTPS (browsers only allow the microphone on secure origins), keep the COOP/COEP headers, and serve `/models/` and `/ort/` (~45 MB). `desktop.ini` (OneDrive) is git-ignored.
+8. **Deployed and open to everyone since 2026-12-24.** The step-by-step plan is in `docs/DEPLOYMENT_PLAN.md` (all steps done, the private test skipped; the site is `neurocv.openarc.in`). The owner chose Cloudflare hosting, Firebase for data and a domain registered at Vercel on 2026-12-21; the Python server doesn't fit Cloudflare's free limits, so the engine now also runs in the browser. The interviewer's voice needs server CPU (0.4–0.7 s per second of speech on the owner's laptop, one clip at a time; the last of five simultaneous requests waited 21 s), so the online edition plays recordings. A deployed site must use HTTPS (browsers only allow the microphone on secure origins), keep the COOP/COEP headers, and serve `/models/` and `/ort/` (~45 MB). `desktop.ini` (OneDrive) is git-ignored.
 
 9. **Minor:** the browser console shows a `THREE.Clock` deprecation warning. It comes from inside `@react-three/fiber`, not NeuroCV's code; it should disappear when fiber is upgraded.
 10. **Project titles from some PDFs need tidying.** When a PDF's bullet marks aren't readable text (e.g. printed from a browser), description lines can be listed as projects. The person reviews the list before it is used.
@@ -188,5 +188,5 @@ Manual visual review in the in-app browser at 360 × 780, 768 × 1024 and ~800 p
 - Listen to all four voices and note any word that is mispronounced (see "Interviewers"). Nobody has judged the voices by ear yet: tests check timing, loudness and pitch only.
 - Try a real session with a microphone and webcam, then check Settings → Diagnostics for the measured FPS.
 - If wanted, configure Ollama with a small model and run an "Enhance with optional model" review and a coach question.
-- Private test with friends (step 6 of `docs/DEPLOYMENT_PLAN.md`), then opening to everyone: `docs/GO_LIVE.md`.
+- A lawyer's read of the privacy policy and terms, and weekly backups (`docs/GO_LIVE.md`).
 - Try dictation with a real microphone, including on a phone; if accuracy is weak, consider Moonshine Base (~64 MB, slower) as an option.
