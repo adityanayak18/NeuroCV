@@ -62,15 +62,16 @@ describe('who gets in', () => {
     await assertFails(getDoc(doc(db, `users/${uid}/app/me`)))
     await assertFails(setDoc(doc(db, `users/${uid}/app/me`), good()))
   }
+  it('anyone with a confirmed Google account, on the list or not', () =>
+    assertSucceeds(setDoc(doc(as('eve', google('eve@example.com')), 'users/eve/app/me'), good())))
+  it('even when the list is missing', async () => {
+    await env.withSecurityRulesDisabled((c) => deleteDoc(doc(c.firestore(), 'config/access')))
+    await assertSucceeds(setDoc(doc(as('eve', google('eve@example.com')), 'users/eve/app/me'), good()))
+  })
   it('nobody without signing in', () => tryAs(env.unauthenticatedContext().firestore(), 'maya'))
-  it('nobody who is not on the list', () => tryAs(as('eve', google('eve@example.com')), 'eve'))
   it('nobody with an unconfirmed address', () => tryAs(as('eve', google('maya@example.com', { email_verified: false })), 'eve'))
   it('nobody who signs in another way', () => tryAs(as('eve', google('maya@example.com', { firebase: { sign_in_provider: 'password' } })), 'eve'))
   it('nobody without an address', () => tryAs(as('eve', { firebase: { sign_in_provider: 'anonymous' } }), 'eve'))
-  it('nobody when the list is missing', async () => {
-    await env.withSecurityRulesDisabled((c) => deleteDoc(doc(c.firestore(), 'config/access')))
-    await tryAs(maya(), 'maya')
-  })
   it('and nobody can see or change the list', async () => {
     await assertFails(getDoc(doc(maya(), 'config/access')))
     await assertFails(setDoc(doc(maya(), 'config/access'), { emails: ['eve@example.com'] }))
