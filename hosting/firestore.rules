@@ -5,11 +5,11 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Private test (step 6): only addresses on the list get in. Edit the list in the Firebase console:
-    // collection `config`, document `access`, field `emails` (a list, lower case).
-    // To open NeuroCV to everyone (step 7), make this return true and publish the rules again.
+    // NeuroCV is open to everyone with a confirmed Google account (since 2026-12-24).
+    // To limit it to a list again, make this return false and publish the rules again. The list lives in the
+    // Firebase console: collection `config`, document `access`, field `emails` (a list, lower case).
     function openToEveryone() {
-      return false;
+      return true;
     }
     function invited() {
       return openToEveryone()
