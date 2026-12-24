@@ -6,11 +6,16 @@ import { accountOrigins, dropUnusedEngine, hosting, type Online } from './hostin
 
 const API = process.env.NEUROCV_API ?? 'http://127.0.0.1:8000'
 
-/** Settings of the online edition, from .env.online.local (docs/GO_LIVE.md). The build stops when one is missing. */
+/**
+ * Settings of the online edition (docs/GO_LIVE.md): from frontend/.env.online.local on your PC, or from the
+ * variables of the Cloudflare Pages project when Cloudflare builds from GitHub. The build stops when one is missing.
+ */
 function onlineSettings(): Online {
   const env = loadEnv('online', import.meta.dirname, 'VITE_')
   const missing = ['VITE_FIREBASE_API_KEY', 'VITE_FIREBASE_AUTH_DOMAIN', 'VITE_FIREBASE_PROJECT_ID', 'VITE_FIREBASE_APP_ID', 'VITE_CONTACT_EMAIL'].filter((k) => !env[k])
-  if (missing.length) throw new Error(`Add these to frontend/.env.online.local first (see docs/GO_LIVE.md): ${missing.join(', ')}`)
+  if (missing.length) {
+    throw new Error(`Missing settings: ${missing.join(', ')}. Add them to frontend/.env.online.local, or as variables of the Cloudflare Pages project (see docs/GO_LIVE.md).`)
+  }
   return { authDomain: env.VITE_FIREBASE_AUTH_DOMAIN!, emulators: env.VITE_FIREBASE_EMULATORS === '1', listed: env.VITE_LISTED === '1' }
 }
 
