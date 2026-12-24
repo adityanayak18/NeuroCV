@@ -71,16 +71,15 @@ All of it was tested on your PC with Firebase's free test tools. **Not tested ye
 
 ### Step 5. Create the accounts (you) — done 2026-12-24
 
-**Followed [GO_LIVE.md](GO_LIVE.md).** Firebase project `neurocv-d9dfd` (Spark, Firestore in Mumbai, database rules published) and the Cloudflare Pages project `neurocv`, built from GitHub on every push to `master` that changes `frontend/`. The site is live for invited addresses at <https://neurocv.openarc.in> (a CNAME in Vercel to `neurocv.pages.dev`, which keeps working too).
+**Followed [GO_LIVE.md](GO_LIVE.md).** Firebase project `neurocv-d9dfd` (Spark, Firestore in Mumbai, database rules published) and the Cloudflare Pages project `neurocv`, built from GitHub on every push to `master` that changes `frontend/`. The site went live at <https://neurocv.openarc.in> (a CNAME in Vercel to `neurocv.pages.dev`, which keeps working too).
 
-### Step 6. Private test with 5 to 10 friends (both) — next
+### Step 6. Private test with 5 to 10 friends (both) — skipped 2026-12-24
 
-- Only email addresses on your list can use it. You edit the list in Firebase.
-- Test on real phones, slow laptops and different accents.
+The owner chose to open NeuroCV to everyone straight away. The owner's own accounts and phone were checked on the live site first. The list still works if it is ever needed again: see "Limiting it to a list" in [GO_LIVE.md](GO_LIVE.md).
 
-**Go further only if:** nobody can see anyone else's data, nothing gets lost, and interviews finish on a phone.
+### Step 7. Open it to everyone (both) — done 2026-12-24
 
-### Step 7. Open it to everyone (both)
+Anyone with a confirmed Google account can sign up at <https://neurocv.openarc.in>, and search engines may list the site. Still open: a lawyer's read of the privacy policy and terms, and the weekly backup.
 
 - A lawyer checks the privacy policy and terms.
 - A weekly backup to your PC, with the included tool. Firebase's automatic backups need its paid plan.

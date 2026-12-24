@@ -69,7 +69,7 @@ Then open `https://neurocv.pages.dev`, sign in and do one interview.
 **Please check these three things yourself.** They can't be tested without real accounts:
 
 - [ ] Google's sign-in window opens and brings you back.
-- [ ] A Google account that is **not** on your list sees "NeuroCV is in a private test".
+- [ ] A second Google account signs in and sees none of your interviews.
 - [ ] On your phone, an interview works, and you can dictate and hear the interviewer.
 
 ## Part 4. Your own web address
@@ -80,7 +80,9 @@ Then open `https://neurocv.pages.dev`, sign in and do one interview.
 
 It usually works within minutes. The main domain and any email on it are not touched.
 
-## Private test with 5 to 10 friends
+## Limiting it to a list (optional)
+
+NeuroCV is open to everyone with a confirmed Google account. To allow only a list of people instead, make `openToEveryone()` in `hosting/firestore.rules` return `false` and publish the rules again. Everyone else then sees "NeuroCV is in a private test".
 
 - **Add or remove people** in Firestore: `config` → `access` → `emails`. It works immediately, with nothing to publish.
 - Ask them to try a real phone, a slow laptop and their own accent.
@@ -91,7 +93,7 @@ Go further only if nobody can see anyone else's data, nothing gets lost, and int
 ## Opening it to everyone
 
 1. **Have a lawyer read the privacy policy and terms.** They were written with care, but not by a lawyer.
-2. In `hosting/firestore.rules`, make `openToEveryone()` return `true`.
+2. In `hosting/firestore.rules`, make `openToEveryone()` return `true`. (Done in this repository on 2026-12-24.)
 3. In the Cloudflare project's **Settings → Variables**, add `VITE_LISTED` = `1` so search engines can find the site.
 4. Firebase → Authentication → Settings → Branding: set the name people see when they sign in.
 5. Publish the rules with `.\scripts\deploy-online.ps1`, then push to `master` (or press **Retry deployment** in Cloudflare) so the website is rebuilt.
