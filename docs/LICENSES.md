@@ -84,6 +84,7 @@ The question bank (161 questions), rubric text, hints, reference outlines, UI co
 | Package | Licence | Use |
 |---|---|---|
 | firebase-tools (15.40.0), @firebase/rules-unit-testing, firebase-admin | MIT / Apache-2.0 | Local test copies, publishing the database rules, backups (`hosting/`) |
+| wrangler | MIT OR Apache-2.0 | Local copy of Cloudflare Pages for the browser tests (`hosting/serve.mjs`) |
 | soundfile (libsndfile, LAME) | BSD-3-Clause (LGPL-2.1 libraries) | Makes the MP3 recordings (`backend/tools/record_voices.py`) |
 
 The online edition ships the licence texts of its JavaScript packages as `/licenses.md`, made at build time.
