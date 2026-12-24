@@ -136,12 +136,12 @@ test('sign in, practise, continue on another device, take the data and delete th
   await expect(page).toHaveURL(/\/signin$/)
 })
 
-test('someone who is not on the list gets a clear message and nothing is kept', async ({ page }) => {
+test('anyone with a Google account can sign up, no invitation needed', async ({ page }) => {
   await signIn(page, 'eve@example.com')
-  await expect(page.getByText('NeuroCV is in a private test')).toBeVisible()
-  await expect.poll(() => uid(page)).toEqual([])
-  await page.goto('/history')
-  await expect(page).toHaveURL(/\/signin$/)
+  await expect(page.getByRole('button', { name: 'Start interview' }).first()).toBeVisible()
+  await expect(page.getByText('NeuroCV is in a private test')).toHaveCount(0)
+  const me = (await uid(page))[0]!.localId
+  await expect.poll(async () => (await documents(page, `users/${me}/app`)).length).toBeGreaterThan(0) // the consent was saved
 })
 
 test('two people at one computer never see each other’s interviews', async ({ page }) => {
