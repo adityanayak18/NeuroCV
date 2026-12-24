@@ -126,7 +126,7 @@ Porting exposed bugs in the Python version, fixed in both: accented Windows text
 - **Voices:** `frontend/recordings`, made by `backend/tools/record_voices.py` (about an hour for all). `parity/recordings.test.ts` fails when a line is missing. Resume questions are spoken without the quoted fact (`engine/spoken.ts`); this text must match the recorder's.
 - **Hosting:** `frontend/hosting.ts` writes `_headers`, copies the recordings and checks Cloudflare's limits. `hosting/serve.mjs` runs Cloudflare Pages locally; both no-server test suites use it.
 - **Legal pages** (`LegalPages.tsx`) describe what the code does. Keep them true when changing what is stored, and raise `TERMS_VERSION`.
-- **Checked on the live site (2026-12-24):** the real Google window and Firebase project. An invited account signs in; an uninvited one sees "NeuroCV is in a private test". **Not verified yet:** real phones, Firefox and Safari. The automated tests use Firebase's local test copies.
+- **Checked on the live site (2026-12-24):** the real Google window and Firebase project. An invited account signs in; an uninvited one sees "NeuroCV is in a private test". The owner's phone works too. **Not verified yet:** other phones, Firefox and Safari. The automated tests use Firebase's local test copies.
 
 ## Verification (latest run, 2026-12-21, `scripts\check.ps1`)
 
