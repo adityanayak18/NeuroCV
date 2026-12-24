@@ -71,7 +71,7 @@ All of it was tested on your PC with Firebase's free test tools. **Not tested ye
 
 ### Step 5. Create the accounts (you) — done 2026-12-24
 
-**Followed [GO_LIVE.md](GO_LIVE.md).** Firebase project `neurocv-d9dfd` (Spark, Firestore in Mumbai, database rules published) and the Cloudflare Pages project `neurocv`, built from GitHub on every push to `master` that changes `frontend/`. The site is live for invited addresses at <https://neurocv.pages.dev>. Still to do: your own address (`neurocv.openarc.in`, part 4 of the guide).
+**Followed [GO_LIVE.md](GO_LIVE.md).** Firebase project `neurocv-d9dfd` (Spark, Firestore in Mumbai, database rules published) and the Cloudflare Pages project `neurocv`, built from GitHub on every push to `master` that changes `frontend/`. The site is live for invited addresses at <https://neurocv.openarc.in> (a CNAME in Vercel to `neurocv.pages.dev`, which keeps working too).
 
 ### Step 6. Private test with 5 to 10 friends (both) — next
 
