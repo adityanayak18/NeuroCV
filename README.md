@@ -201,3 +201,9 @@ The server binds to `127.0.0.1`, checks Host and Origin headers, validates all i
 ## Status
 
 See [PROJECT_STATUS.md](PROJECT_STATUS.md) for what's done, verification results and known gaps, and [ANDROID_ROADMAP.md](ANDROID_ROADMAP.md) for the mobile plan.
+
+## Licence and security
+
+NeuroCV is MIT licensed: see [LICENSE](LICENSE). Third-party parts keep their own licences, listed in [docs/LICENSES.md](docs/LICENSES.md).
+
+To report a security problem, see [SECURITY.md](SECURITY.md). Please don't open a public issue for it.

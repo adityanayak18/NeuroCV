@@ -3,7 +3,7 @@
 Generated from installed package metadata on 2026-12-11, interviewer and voice entries added 2026-12-21 (`frontend/node_modules/*/package.json`, Python `importlib.metadata`).
 Re-check before any commercial release: transitive dependencies are not listed here, and licences can change between versions.
 
-All direct dependencies use permissive licences (MIT, ISC, BSD-3-Clause, Apache-2.0, SIL OFL 1.1). None are copyleft.
+NeuroCV itself is MIT licensed (`LICENSE`). All direct dependencies use permissive licences (MIT, ISC, BSD-3-Clause, Apache-2.0, SIL OFL 1.1). None are copyleft.
 
 ## Shipped in the web app (bundled into `frontend/dist`)
 
@@ -83,8 +83,7 @@ The question bank (161 questions), rubric text, hints, reference outlines, UI co
 
 | Package | Licence | Use |
 |---|---|---|
-| firebase-tools, @firebase/rules-unit-testing, firebase-admin | MIT / Apache-2.0 | Local test copies, publishing the database rules, backups (`hosting/`) |
-| wrangler | MIT OR Apache-2.0 | Local copy of Cloudflare Pages, uploading the website (`hosting/`) |
+| firebase-tools (15.40.0), @firebase/rules-unit-testing, firebase-admin | MIT / Apache-2.0 | Local test copies, publishing the database rules, backups (`hosting/`) |
 | soundfile (libsndfile, LAME) | BSD-3-Clause (LGPL-2.1 libraries) | Makes the MP3 recordings (`backend/tools/record_voices.py`) |
 
 The online edition ships the licence texts of its JavaScript packages as `/licenses.md`, made at build time.
