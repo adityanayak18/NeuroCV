@@ -1,24 +1,23 @@
 <#
 .SYNOPSIS
-  Puts the online edition of NeuroCV on the internet: database rules to Firebase, the website to Cloudflare Pages.
+  Tests the online edition of NeuroCV and publishes its database rules to Firebase.
+  The website itself is built and published by Cloudflare Pages from GitHub on every push to master.
   First time? Follow docs/GO_LIVE.md; it needs your own (free) accounts.
 .EXAMPLE
-  .\scripts\deploy-online.ps1 -Check     Build and test everything, upload nothing.
+  .\scripts\deploy-online.ps1 -Check     Test everything and build the website once, upload nothing.
 .EXAMPLE
-  .\scripts\deploy-online.ps1            Build, test, then ask before uploading.
+  .\scripts\deploy-online.ps1            Test, then ask before publishing the database rules.
 #>
 [CmdletBinding()]
 param(
   [switch]$Check,
-  [switch]$SkipTests,
-  [string]$Project = 'neurocv'  # name of the Cloudflare Pages project
+  [switch]$SkipTests
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $frontend = Join-Path $root 'frontend'
 $hosting = Join-Path $root 'hosting'
 $settings = Join-Path $frontend '.env.online.local'
-$env:WRANGLER_SEND_METRICS = 'false'
 
 function Step($name, $dir, [scriptblock]$cmd) {
   Write-Host "`n==> $name" -ForegroundColor Cyan
@@ -37,11 +36,13 @@ if (-not (Test-Path $settings)) {
   throw "Missing $settings. See docs/GO_LIVE.md, part 1."
 }
 $firebaseProject = (Get-Content $settings | Where-Object { $_ -match '^VITE_FIREBASE_PROJECT_ID=(.+)$' } | ForEach-Object { $Matches[1].Trim() })
-Step 'Build the website' $frontend { npm run build:online }
-if ($Check) { Write-Host "`nEverything is ready. Nothing was uploaded." -ForegroundColor Green; exit 0 }
+if ($Check) {
+  Step 'Build the website, as Cloudflare will' $frontend { npm run build:online }
+  Write-Host "`nEverything is ready. Nothing was uploaded." -ForegroundColor Green
+  exit 0
+}
 
-Write-Host "`nThis publishes the database rules to Firebase project '$firebaseProject' and the website to Cloudflare Pages project '$Project'." -ForegroundColor Yellow
+Write-Host "`nThis publishes the database rules (hosting/firestore.rules) to Firebase project '$firebaseProject'." -ForegroundColor Yellow
 if ((Read-Host "Type yes to publish") -ne 'yes') { Write-Host 'Nothing was published.'; exit 0 }
 Step 'Publish the database rules' $hosting { npx firebase deploy --only firestore --project $firebaseProject }
-Step 'Publish the website' $hosting { npx wrangler pages deploy (Join-Path $frontend 'dist-online') --project-name $Project --branch main --commit-dirty=true }
-Write-Host "`nPublished." -ForegroundColor Green
+Write-Host "`nDatabase rules published. The website publishes itself when you push to master on GitHub." -ForegroundColor Green
