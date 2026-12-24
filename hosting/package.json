@@ -8,13 +8,21 @@
     "test:rules": "node with-emulators.mjs vitest run",
     "backup": "node backup.mjs"
   },
-  "license": "UNLICENSED",
+  "license": "MIT",
   "devDependencies": {
     "@firebase/rules-unit-testing": "6.0.0",
     "firebase": "13.5.1",
     "firebase-admin": "14.7.0",
-    "firebase-tools": "14.27.0",
-    "vitest": "5.1.2",
-    "wrangler": "4.176.0"
+    "firebase-tools": "15.40.0",
+    "vitest": "5.1.2"
+  },
+  "overrides": {
+    "glob": "14.0.9",
+    "tar": "8.2.0",
+    "re2": "1.27.3",
+    "uuid": "11.1.1",
+    "@google-cloud/pubsub": {
+      "@opentelemetry/core": "2.8.0"
+    }
   }
 }
