@@ -127,7 +127,7 @@ cd frontend; npm test; npm run lint; npm run build; npx playwright test
 
 ### The online edition
 
-`npm run build:online` makes the public website: no Python, Google sign-in, interviews saved in the person's account. To publish it, follow [docs/GO_LIVE.md](docs/GO_LIVE.md). To test everything and upload nothing:
+`npm run build:online` makes the public website: no Python, Google sign-in, interviews saved in the person's account. Cloudflare Pages builds it from GitHub on every push to `master` with `npm run build:cloudflare`, which also downloads the face and speech models. `scripts\deploy-online.ps1` publishes the database rules. To set it up, follow [docs/GO_LIVE.md](docs/GO_LIVE.md). To test everything and upload nothing:
 
 ```powershell
 .\scripts\deploy-online.ps1 -Check

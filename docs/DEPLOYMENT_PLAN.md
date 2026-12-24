@@ -67,7 +67,7 @@ All of it was tested on your PC with Firebase's free test tools. **Not tested ye
 - The 25.6 MB file was indeed unused and is gone. Dictation works without it.
 - The security settings are carried over and stricter than on the PC.
 - The optional Gemini and Ollama features are left out online.
-- One command publishes it: `scripts\deploy-online.ps1`. It asks before uploading.
+- Cloudflare builds and publishes the website from GitHub on every push to `master` (`npm run build:cloudflare`). `scripts\deploy-online.ps1` tests and publishes the database rules, and asks before uploading.
 
 ### Step 5. Create the accounts (you) — next
 
