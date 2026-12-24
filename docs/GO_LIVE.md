@@ -39,10 +39,10 @@ cd hosting; npx wrangler login
 3. Create the empty website. If the name `neurocv` is taken, choose another and use it from here on:
 
 ```powershell
-cd hosting; npx wrangler pages project create neurocv --production-branch main
+cd hosting; npx wrangler pages project create neurocv --production-branch main --force
 ```
 
-   Cloudflare shows its address, usually `https://neurocv.pages.dev`.
+   Cloudflare shows its address, usually `https://neurocv.pages.dev`. `--force` makes a classic Pages project, which the publish script uses. Without it, newer versions of the tool try to make a Workers project instead and stop with "Could not detect a directory containing static files". It's needed only this once.
 
 4. Tell Firebase about that address: Firebase console → Authentication → Settings → **Authorised domains** → Add domain → `neurocv.pages.dev`. Without this, sign-in fails.
 
