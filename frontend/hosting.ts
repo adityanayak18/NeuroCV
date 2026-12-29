@@ -86,7 +86,7 @@ export function hosting(o: Online | null, outDir: string, recordings: string): P
       const html = await readFile(join(outDir, 'index.html'), 'utf8')
       const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]!)
       await writeFile(join(outDir, '_headers'), headersFile(o, inline))
-      if (!o?.listed) await writeFile(join(outDir, 'robots.txt'), 'User-agent: *\nDisallow: /\n')
+      await writeFile(join(outDir, 'robots.txt'), o?.listed ? 'User-agent: *\nAllow: /\n' : 'User-agent: *\nDisallow: /\n')
       await rm(join(outDir, 'recordings'), { recursive: true, force: true })
       await cp(recordings, join(outDir, 'recordings'), { recursive: true })
       const files = await readdir(outDir, { recursive: true, withFileTypes: true })
